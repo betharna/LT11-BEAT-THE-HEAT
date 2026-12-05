@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat the Heat: Forecasting Dangerous Heat-Index Days Across Southeast Asia</title>
+<meta name="description" content="Interactive presentation: where and when Danger-level heat-index days occur across Southeast Asia, and whether they can be predicted a day ahead, using 96.9 GiB of NOAA data, Apache Spark and Amazon EMR.">
+<style>
+:root{
+  --ink:#1f1a16;--ink2:#3b332d;--muted:#6d625a;--faint:#9a8f86;--line:#ebe3da;--paper:#fbf8f4;--card:#ffffff;
+  --accent:#d7301f;--accent-dk:#9e1b0f;--blue:#257de0;--aqua:#00b894;--orange:#f47230;
+  --c0:#d9d9d9;--c1:#fee391;--c2:#fe9929;--c3:#d7301f;--c4:#7f0000;--dark:#160d08;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0805;overflow:hidden;color:var(--ink);
+  font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+#viewport{position:fixed;inset:0}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;background:var(--paper)}
+.slide{position:absolute;inset:0;padding:60px 88px 70px;display:flex;flex-direction:column;opacity:0;visibility:hidden;
+  transition:opacity .45s ease,visibility 0s linear .45s;background:var(--paper)}
+.slide.active{opacity:1;visibility:visible;transition:opacity .45s ease}
+.slide.dark{background:radial-gradient(1200px 700px at 78% 118%,#7f1d0c 0%,#3a140a 38%,#160d08 72%);color:#fff7ef}
+.notes{display:none}
+.pg{position:absolute;right:40px;bottom:26px;font-size:15px;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.dark .pg{color:#b79c8a}
+.brand{position:absolute;left:88px;bottom:26px;font-size:15px;color:var(--faint);letter-spacing:.04em}
+.brand b{color:var(--accent);font-weight:800}
+.dark .brand{display:none}
+
+/* type */
+.hd{margin-bottom:26px;position:relative}
+.kicker{font-size:17px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.dark .kicker{color:#ffb38a}
+h2{font-size:50px;line-height:1.08;margin:0;font-weight:800;letter-spacing:-.02em;max-width:1250px}
+.lede{font-size:23px;line-height:1.4;color:var(--muted);margin:14px 0 0;max-width:1180px}
+.dark .lede{color:#e9cdb8}
+.small{font-size:15px;color:var(--faint);line-height:1.45}
+.src{position:absolute;left:88px;right:200px;bottom:52px;font-size:13.5px;color:var(--faint);line-height:1.4}
+.dark .src{color:#b79c8a}
+.num{font-variant-numeric:tabular-nums}
+.hl{color:var(--accent);font-weight:800}
+.row{display:flex;gap:28px}
+.col{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 26px;box-shadow:0 1px 0 rgba(60,30,10,.03)}
+.card h3{margin:0 0 8px;font-size:21px;font-weight:800}
+.card p{margin:0;font-size:18.5px;line-height:1.45;color:var(--ink2)}
+.tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font-size:16px;color:var(--ink2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.legend i.ln{height:3px;width:22px;border-radius:2px}
+.legend i.hatch{background:repeating-linear-gradient(135deg,#bdb3a9 0 3px,#e8e1da 3px 6px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:#fff;gap:2px}
+.seg button{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-size:16.5px;font-weight:650;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.ctl{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--muted);font-weight:600}
+.databtn{position:absolute;right:0;top:0;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+  padding:8px 16px;font-size:15px;font-weight:650;cursor:pointer}
+.databtn:hover{color:var(--ink);border-color:#d6cbc0}
+
+/* charts */
+svg.chart{display:block;overflow:visible}
+svg text{font-family:inherit}
+.lbl{font-size:17px;fill:#3b332d}
+.lbl.b{font-weight:750;fill:#1f1a16}
+.val{font-size:16px;fill:#3b332d;font-weight:650;font-variant-numeric:tabular-nums}
+.tick{font-size:15px;fill:#8a7f76;font-variant-numeric:tabular-nums}
+.ttl{font-size:15px;fill:#6d625a;font-weight:700;letter-spacing:.02em}
+.grid{stroke:#efe8e1;stroke-width:1}
+.axis{stroke:#cfc6bd;stroke-width:1}
+.g{transform:scaleX(0);transform-box:fill-box;transform-origin:left center;transition:transform .9s cubic-bezier(.2,.75,.25,1)}
+.gv{transform:scaleY(0);transform-box:fill-box;transform-origin:center bottom;transition:transform .9s cubic-bezier(.2,.75,.25,1)}
+.grown .g,.grown .gv{transform:none}
+.fade{opacity:0;transition:opacity .5s ease .55s}
+.grown .fade{opacity:1}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.5s ease .1s}
+.grown .draw{stroke-dashoffset:0}
+.hit{cursor:default}
+.clickable{cursor:pointer}
+.hit:hover .lbl{fill:#000}
+.dim{opacity:.45}
+#tip{position:fixed;z-index:60;display:none;pointer-events:none;background:#1f1a16;color:#fff;padding:10px 13px;border-radius:10px;
+  font-size:14.5px;line-height:1.45;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#tip b{font-weight:750}
+#tip .tg{color:#ffb38a;font-weight:700}
+#tip .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+
+/* title */
+.title-wrap{margin-top:auto;margin-bottom:auto;padding-bottom:120px}
+.title-wrap h1{font-size:150px;line-height:.92;margin:0;font-weight:900;letter-spacing:-.045em;
+  background:linear-gradient(90deg,#fff7ef 0%,#ffd9b8 45%,#ff9a5c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title-wrap .sub{font-size:38px;font-weight:650;margin:22px 0 0;color:#ffe9d8;letter-spacing:-.01em}
+.pills{display:flex;gap:14px;margin-top:38px;flex-wrap:wrap}
+.pill{border:1px solid rgba(255,214,186,.35);color:#ffe2cc;border-radius:999px;padding:10px 20px;font-size:19px;font-weight:600;background:rgba(255,255,255,.04)}
+.heatband{position:absolute;left:88px;right:88px;bottom:70px;height:96px}
+.heatband .bar{display:flex;height:22px;border-radius:11px;overflow:hidden}
+.heatband .bar div{height:100%;transform:scaleX(0);transform-origin:left;transition:transform .7s cubic-bezier(.2,.75,.25,1)}
+.active .heatband .bar div{transform:none}
+.heatband .labels{position:relative;height:60px;margin-top:10px;font-size:16px;color:#e9cdb8}
+.heatband .labels span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.3}
+.heatband .labels span b{display:block;color:#fff;font-size:19px}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:560px 1fr;gap:44px;flex:1;align-items:start}
+.sl{margin-bottom:34px}
+.sl .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.sl .top span{font-size:21px;font-weight:700}
+.sl .top output{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:5px;background:#eadfd5;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.presets button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-size:16px;font-weight:650;color:var(--ink2);cursor:pointer}
+.presets button:hover{border-color:#cdbfb2}
+.out{border-radius:22px;padding:34px 40px;color:#1f1a16;transition:background .35s ease,color .35s ease;min-height:470px;position:relative}
+.out .lab{font-size:19px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.out .big{font-size:150px;font-weight:900;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:8px 0 2px}
+.out .big small{font-size:60px;font-weight:800;letter-spacing:0}
+.out .cat{font-size:40px;font-weight:850;letter-spacing:-.01em}
+.out .eff{font-size:21px;line-height:1.4;margin-top:8px;max-width:640px;opacity:.92}
+.scale{position:absolute;left:40px;right:40px;bottom:34px}
+.scale .bar{display:flex;height:16px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.scale .mk{position:absolute;top:-12px;width:4px;height:40px;background:#1f1a16;border-radius:2px;transition:left .35s ease;box-shadow:0 0 0 2px #fff}
+.scale .ticks{position:relative;height:22px;font-size:14px;margin-top:6px;opacity:.85}
+.scale .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+
+/* stat tiles */
+.tiles{display:grid;gap:22px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 28px;position:relative;overflow:hidden}
+.tile .n{font-size:74px;font-weight:900;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tile .n small{font-size:34px;font-weight:800;letter-spacing:0}
+.tile .t{font-size:20px;line-height:1.4;color:var(--ink2);margin-top:12px}
+.tile .w{font-size:14.5px;color:var(--faint);margin-top:10px}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent)}
+.tile.k2::before{background:var(--c2)}.tile.k1::before{background:#e0b400}
+.tile.plain::before{display:none}
+.col .tile{padding:20px 24px}
+.col .tile .n{font-size:56px}
+.col .tile .n small{font-size:28px}
+.col .tile .t{font-size:18px;margin-top:8px;line-height:1.38}
+.n{white-space:nowrap}
+
+/* question */
+.bigq{font-size:44px;line-height:1.2;font-weight:800;letter-spacing:-.02em;max-width:1300px;margin:6px 0 34px}
+.bigq em{font-style:normal;color:var(--accent)}
+.qcards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.qcards .card{padding:26px 28px}
+.qcards .q{font-size:15px;font-weight:800;color:#fff;background:var(--ink);border-radius:999px;display:inline-block;padding:4px 12px;margin-bottom:12px}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+.who div{border-top:4px solid var(--c2);padding-top:12px;font-size:18px;line-height:1.4;color:var(--ink2)}
+.who b{display:block;font-size:20px;color:var(--ink);margin-bottom:4px}
+
+/* data slide */
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.counters .tile{padding:22px 24px}
+.counters .tile .n{font-size:56px}
+.counters .tile .t{font-size:17.5px;margin-top:8px}
+.decode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px;background:#1f1a16;color:#f6e9dd;border-radius:14px;padding:18px 20px;line-height:1.9}
+.decode .f{border-bottom:2px dashed #ff9a5c;cursor:help;padding:0 2px}
+.decode .k{color:#b79c8a}
+.decode-out{font-size:17.5px;color:var(--ink2);min-height:56px;margin-top:10px;line-height:1.45}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.thumb{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in;transition:transform .2s ease,box-shadow .2s ease}
+.thumb:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(60,30,10,.12)}
+.thumb img{display:block;width:100%;height:118px;object-fit:cover;object-position:left top}
+.thumb div{font-size:14.5px;padding:9px 12px;color:var(--ink2);font-weight:600;line-height:1.35}
+
+/* pipeline */
+.pipe{position:relative;height:330px}
+.node{position:absolute;width:180px;height:120px;border-radius:16px;background:#fff;border:2px solid var(--line);padding:12px 14px;cursor:pointer;
+  transition:border-color .2s,box-shadow .2s,transform .2s,background .2s}
+.node:hover{transform:translateY(-2px)}
+.node .s{font-size:13px;font-weight:800;letter-spacing:.1em;color:var(--faint);text-transform:uppercase}
+.node .nm{font-size:18px;font-weight:800;line-height:1.2;margin-top:4px}
+.node .q{font-size:14.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.node.on{border-color:var(--accent);box-shadow:0 10px 26px rgba(215,48,31,.18);background:#fff7f2}
+.node.k-s3{border-left:8px solid var(--blue)}.node.k-sp{border-left:8px solid var(--orange)}.node.k-an{border-left:8px solid var(--accent)}.node.k-out{border-left:8px solid var(--aqua)}
+.pipe svg{position:absolute;inset:0;pointer-events:none}
+.pdetail{display:grid;grid-template-columns:1.25fr 1fr 0.8fr;gap:20px;margin-top:8px}
+.pdetail .card{min-height:200px}
+.pdetail .card p{font-size:18.5px}
+.pdetail .kn{font-size:46px;font-weight:900;color:var(--accent);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+.pkey{display:flex;gap:22px;font-size:15px;color:var(--muted);margin-left:auto}
+.pkey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.walk{border:0;background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-size:15.5px;font-weight:700;cursor:pointer}
+
+/* flip cards */
+.flipgrid{display:grid;gap:18px;flex:1}
+.flip{perspective:1400px;cursor:pointer;min-height:0}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column}
+.front{background:#fff;border:1px solid var(--line)}
+.back{background:var(--ink);color:#fff3ea;transform:rotateY(180deg)}
+.front .ix{font-size:14px;font-weight:800;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.front .h{font-size:23px;font-weight:850;line-height:1.2;margin-top:8px;letter-spacing:-.01em}
+.front .sub2{font-size:16.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.front .hint{margin-top:auto;font-size:13.5px;color:var(--faint);font-weight:650}
+.front .tease{margin-top:auto;font-size:34px;font-weight:900;color:var(--accent);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.front .tease+.hint{margin-top:10px}
+.front .wm{position:absolute;right:18px;bottom:6px;font-size:120px;font-weight:900;color:#f4ede6;line-height:1;pointer-events:none}
+.back .h{font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffb38a}
+.back p{font-size:17px;line-height:1.45;margin:8px 0 0}
+.back .kv{margin-top:auto;font-size:26px;font-weight:900;color:#ffd0b0;font-variant-numeric:tabular-nums}
+
+/* process */
+.tl{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px}
+.tl::before{content:"";position:absolute;left:4%;right:4%;top:23px;height:4px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));border-radius:2px}
+.step{position:relative;text-align:center;cursor:pointer;padding-top:0}
+.step .dot{width:50px;height:50px;border-radius:50%;background:#fff;border:4px solid var(--c2);margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;transition:all .2s}
+.step.on .dot{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.1)}
+.step .st{font-size:17px;font-weight:800;margin-top:10px;line-height:1.2}
+.step .dt{font-size:14px;color:var(--faint);margin-top:4px}
+.pd{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.pd .card p{font-size:19px}
+.chg{font-size:17.5px;line-height:1.45;color:var(--ink2);margin:0;padding:0;list-style:none}
+.chg li{padding:7px 0 7px 108px;position:relative;border-bottom:1px solid var(--line)}
+.chg li:last-child{border-bottom:0}
+.chg li b{position:absolute;left:0;top:7px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;color:#fff}
+.b-same{background:#8a7f76}.b-chg{background:var(--orange)}.b-add{background:var(--blue)}.b-shw{background:var(--aqua)}
+
+/* recs */
+.recs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+.recs .card{padding:20px 22px}
+.recs .card h3{font-size:20px}
+.recs .card p{font-size:17px}
+
+/* lists */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;flex:1}
+.lst{margin:0;padding:0;list-style:none}
+.lst li{font-size:22px;line-height:1.42;color:var(--ink2);padding:16px 0 16px 34px;position:relative;border-bottom:1px solid var(--line)}
+.lst li:last-child{border-bottom:0}
+.lst li::before{content:"";position:absolute;left:4px;top:28px;width:12px;height:12px;border-radius:3px;background:var(--c2)}
+.lst.nx li::before{background:var(--blue)}
+.lst li b{color:var(--ink)}
+
+/* closing */
+.ans{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:10px}
+.ans div{border-top:4px solid #ff9a5c;padding-top:16px}
+.ans b{display:block;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#ffb38a;margin-bottom:8px}
+.ans p{margin:0;font-size:23px;line-height:1.45;color:#ffeadb}
+.thanks{font-size:96px;font-weight:900;letter-spacing:-.04em;margin-top:auto;line-height:1;
+  background:linear-gradient(90deg,#fff7ef,#ff9a5c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.url{font-size:20px;color:#e9cdb8;margin-top:14px;margin-bottom:60px}
+
+/* tables */
+table.t{border-collapse:collapse;width:100%;font-size:17px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink);padding:8px 10px}
+table.t.sm{font-size:15px}
+table.t.sm td,table.t.sm th{padding:5px 8px}
+table.t td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink2)}
+table.t td.r,table.t th.r{text-align:right}
+table.t tr.hi td{background:#fff3ec;font-weight:700;color:var(--ink)}
+.eq{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:23px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;line-height:1.6}
+.eq sub,.eq sup{font-size:.7em}
+
+/* chrome */
+#chrome{position:fixed;right:18px;bottom:16px;display:flex;gap:6px;z-index:40;opacity:0;transition:opacity .3s}
+body.mouse #chrome{opacity:1}
+#chrome button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(20,12,8,.72);color:#fff;
+  font-size:15px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px)}
+#chrome button:hover{background:rgba(215,48,31,.9)}
+#progress{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));z-index:41;transition:width .4s ease}
+#overview,#modal,#help{position:fixed;inset:0;z-index:50;background:rgba(14,8,5,.86);display:none;overflow:auto;backdrop-filter:blur(4px)}
+#overview.on,#modal.on,#help.on{display:block}
+#overview .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:40px;max-width:1500px;margin:0 auto}
+#overview h4{color:#ffb38a;margin:30px 40px 0;font-size:15px;letter-spacing:.14em;text-transform:uppercase;max-width:1500px}
+.ov{background:#fbf8f4;border-radius:12px;padding:14px 16px;cursor:pointer;border:3px solid transparent;min-height:96px}
+.ov:hover{border-color:#ff9a5c}
+.ov.cur{border-color:var(--accent)}
+.ov .i{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.08em}
+.ov .tt{font-size:17px;font-weight:750;margin-top:4px;line-height:1.3;color:var(--ink)}
+.mbox{background:#fff;max-width:1100px;margin:60px auto;border-radius:16px;padding:28px 32px;position:relative}
+.mbox h3{margin:0 0 14px;font-size:22px;padding-right:48px}
+.mbox .x{position:absolute;right:16px;top:14px;border:0;background:#f2ebe4;border-radius:999px;width:38px;height:38px;font-size:18px;cursor:pointer}
+.mbox img{max-width:100%;display:block;border-radius:8px;border:1px solid var(--line)}
+#notesPanel{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(20,12,8,.94);color:#fff3ea;z-index:45;
+  padding:18px 28px 22px;font-size:18px;line-height:1.5;display:none;border-top:3px solid var(--accent)}
+#notesPanel.on{display:block}
+#notesPanel ul{margin:6px 0 0;padding-left:22px}
+#notesPanel .nt{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#ffb38a;font-weight:800}
+.keys{display:grid;grid-template-columns:120px 1fr;gap:10px 18px;font-size:18px}
+.keys kbd{background:#f2ebe4;border-radius:6px;padding:3px 9px;font-family:inherit;font-weight:700;font-size:15px;border:1px solid #e0d6cc}
+
+/* presenter */
+body.presenter{background:#120b07;overflow:auto}
+body.presenter #viewport{left:20px;top:20px;width:62vw;height:calc(62vw * 9 / 16);right:auto;bottom:auto;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #3a2a20}
+#pv{display:none}
+body.presenter #pv{display:block;position:fixed;color:#fff3ea}
+body.presenter #chrome,body.presenter #progress{display:none}
+#pv .side{position:fixed;left:calc(62vw + 44px);right:20px;top:20px}
+#pv .notes2{position:fixed;left:20px;width:62vw;top:calc(62vw * 9 / 16 + 36px);bottom:20px;overflow:auto;font-size:21px;line-height:1.55;padding-right:10px}
+#pv .notes2 ul{margin:8px 0;padding-left:24px}
+#pv .timer{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#pv .lbl2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#ffb38a;font-weight:800;margin-top:22px}
+#pv .nx{font-size:22px;font-weight:700;margin-top:6px;line-height:1.35}
+#pv .btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+#pv .btns button{border:1px solid #4a3528;background:#24160f;color:#fff;border-radius:10px;padding:12px 18px;font-size:17px;font-weight:700;cursor:pointer}
+
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{overflow:visible;background:#fff;height:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #viewport{position:static}
+  #stage{position:static;transform:none!important;width:1600px;height:auto;overflow:visible}
+  .slide{position:relative;opacity:1;visibility:visible;width:1600px;height:900px;break-after:page;page-break-after:always;transition:none}
+  .g,.gv,.heatband .bar div{transform:none!important}
+  .fade{opacity:1!important}
+  .draw{stroke-dashoffset:0!important}
+  .flip .inner{transform:none!important;transition:none}
+  #chrome,#progress,#notesPanel,#overview,#modal,#help,#tip,#pv,.databtn,.walk{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide dark" data-title="Beat the Heat">
+  <div class="kicker">Big Data and Cloud Computing &middot; Final project</div>
+  <div class="title-wrap">
+    <h1>Beat the Heat</h1>
+    <p class="sub">Forecasting dangerous heat-index days across Southeast Asia</p>
+    <div class="pills">
+      <span class="pill">96.9 GiB of NOAA weather-station data</span>
+      <span class="pill">Apache Spark on Amazon EMR</span>
+      <span class="pill">2023 and 2024, every station on Earth</span>
+    </div>
+  </div>
+  <div class="heatband" aria-hidden="true">
+    <div class="bar">
+      <div style="flex:27;background:#d9d9d9;transition-delay:.1s"></div>
+      <div style="flex:6;background:#fee391;transition-delay:.35s"></div>
+      <div style="flex:9;background:#fe9929;transition-delay:.55s"></div>
+      <div style="flex:10;background:#d7301f;transition-delay:.75s"></div>
+      <div style="flex:8;background:#7f0000;transition-delay:.95s"></div>
+    </div>
+    <div class="labels">
+      <span style="left:45%"><b>27 &deg;C</b>Caution</span>
+      <span style="left:55%"><b>33 &deg;C</b>Extreme Caution</span>
+      <span style="left:70%"><b style="color:#ff9a5c">42 &deg;C</b>Danger</span>
+      <span style="left:86.67%"><b>52 &deg;C</b>Extreme Danger</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Greet the panel. One line: we used the cloud tools from BDCC to study dangerous heat in Southeast Asia.</li>
+      <li>Point at the band: these are PAGASA's heat-index levels. Our whole project is about the red one, 42 &deg;C and up.</li>
+      <li>Then: "Before we show results, try something with us."</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 2 HOOK -->
+<section class="slide" data-title="It is 34 &deg;C. How hot does it feel?">
+  <header class="hd">
+    <div class="kicker">01 &middot; Start here</div>
+    <h2>It is 34 &deg;C outside. How hot does it feel?</h2>
+    <p class="lede">The heat index turns temperature and humidity into one &ldquo;feels like&rdquo; number. Move the sliders.</p>
+  </header>
+  <div class="calc">
+    <div>
+      <div class="sl"><div class="top"><span>Air temperature</span><output id="tOut">34 &deg;C</output></div>
+        <input id="tIn" type="range" min="24" max="40" step="0.5" value="34" aria-label="Air temperature"></div>
+      <div class="sl"><div class="top"><span>Relative humidity</span><output id="hOut">60%</output></div>
+        <input id="hIn" type="range" min="20" max="100" step="1" value="60" aria-label="Relative humidity"></div>
+      <div class="tag">Try these</div>
+      <div class="presets">
+        <button data-t="34" data-h="40">34 &deg;C, 40%</button>
+        <button data-t="34" data-h="50">34 &deg;C, 50%</button>
+        <button data-t="34" data-h="60">34 &deg;C, 60%</button>
+        <button data-t="34" data-h="70">34 &deg;C, 70%</button>
+        <button data-t="32" data-h="75">32 &deg;C, 75%</button>
+        <button data-t="30" data-h="80">30 &deg;C, 80%</button>
+      </div>
+      <p class="small" style="margin-top:26px;max-width:520px">Same formula PAGASA uses for its official heat index (the U.S. National Weather Service regression), which PAGASA puts at about &plusmn;1.3 &deg;C.</p>
+    </div>
+    <div class="out" id="hiBox">
+      <div class="lab">Feels like</div>
+      <div class="big" id="hiNum">42.2<small>&deg;C</small></div>
+      <div class="cat" id="hiCat">Danger</div>
+      <div class="eff" id="hiEff"></div>
+      <div class="scale">
+        <div class="bar">
+          <div style="flex:7;background:#d9d9d9"></div><div style="flex:6;background:#fee391"></div><div style="flex:9;background:#fe9929"></div><div style="flex:10;background:#d7301f"></div><div style="flex:8;background:#7f0000"></div>
+        </div>
+        <div class="mk" id="hiMk"></div>
+        <div class="ticks"><span style="left:0">20</span><span style="left:17.5%">27</span><span style="left:32.5%">33</span><span style="left:55%;font-weight:800">42</span><span style="left:80%">52</span><span style="left:100%">60</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Click 34 &deg;C, 50%: Extreme Caution (about 38 &deg;C). Then 34 &deg;C, 60%: Danger (42.2 &deg;C).</li>
+      <li>Same thermometer reading, ten points of humidity, and you cross into the level where heat stroke is probable.</li>
+      <li>This is why we work with the heat index, not temperature. Our model later confirms it: temperature alone adds almost nothing once humidity is in.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 3 WHY -->
+<section class="slide" data-title="April 2024: heat became a daily emergency">
+  <header class="hd">
+    <div class="kicker">02 &middot; Why it matters</div>
+    <h2>April 2024: heat became a daily emergency</h2>
+    <p class="lede">Schools, workers and power grids all reacted on the day itself.</p>
+  </header>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><div class="n"><span class="count" data-to="7188">7,188</span></div>
+      <div class="t">Philippine schools had moved off face-to-face classes by 25 April 2024, out of 47,678.</div><div class="w">Manila Bulletin, 2024</div></div>
+    <div class="tile"><div class="n"><span class="count" data-to="53">53</span><small> &deg;C</small></div>
+      <div class="t">heat index recorded by PAGASA in Iba, Zambales on 28 April 2024.</div><div class="w">PAGASA, 2024</div></div>
+    <div class="tile"><div class="n"><span class="count" data-to="61">61</span></div>
+      <div class="t">heatstroke deaths in Thailand in the first four months of 2024.</div><div class="w">The Nation Thailand, 2024</div></div>
+    <div class="tile"><div class="n"><span class="count" data-to="26">26</span></div>
+      <div class="t">grid alerts on Luzon from 16 April to 23 May 2024 (6 red, 20 yellow). Demand tracked the heat index at 93% correlation.</div><div class="w">Department of Energy, 2024</div></div>
+  </div>
+  <div class="card" style="margin-top:28px;display:flex;align-items:center;gap:26px;padding:24px 30px">
+    <div style="font-size:30px;font-weight:850;letter-spacing:-.01em;line-height:1.25">The real gap is warning time.<br><span class="hl">Decisions are made on the morning itself.</span></div>
+    <p style="font-size:19px;max-width:680px;margin-left:auto">School heads decide on suspensions from that day's heat index. DOLE now ties workplace heat controls to the heat-index category. A one-day warning turns an emergency into a scheduling decision.</p>
+  </div>
+  <div class="src">Sources: Manila Bulletin (2024, April 25); PAGASA (2024, May 11); The Nation Thailand (2024, May 12); Department of Energy (2024); INQUIRER.net (2024, April 4); Daily Tribune (2026, October 27). Full references in the report.</div>
+  <aside class="notes">
+    <ul>
+      <li>Walk the four numbers quickly: schools, a 53 &deg;C reading, deaths, the grid.</li>
+      <li>Key line: everyone found out on the day itself. That is the gap our project targets.</li>
+      <li>Attribution studies found the April 2024 Philippine heat would have been virtually impossible without climate change, so this is not a one-off (say only if time allows).</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 4 QUESTION -->
+<section class="slide" data-title="Our question">
+  <header class="hd" style="margin-bottom:6px">
+    <div class="kicker">03 &middot; Our question</div>
+  </header>
+  <p class="bigq">Where and when do <em>Danger-level heat days (42 &deg;C or more)</em> occur across Southeast Asia, and can we <em>predict them one day ahead</em> from weather-station data?</p>
+  <div class="qcards">
+    <div class="card"><span class="q">Q1 &middot; Where</span><h3>Which countries and cities have the most Danger days?</h3><p>Descriptive: Spark DataFrames and Spark SQL over 6.4 million station-days.</p></div>
+    <div class="card"><span class="q">Q2 &middot; When and trend</span><h3>Did Danger days rise from 2023 to 2024? Which months and hours?</h3><p>Descriptive: by year, month and local hour of the day.</p></div>
+    <div class="card"><span class="q">Q3 &middot; Predict</span><h3>Can MLlib beat &ldquo;tomorrow will be like today&rdquo;?</h3><p>Predictive: three classifiers against a persistence baseline, trained on 2023, tested on 2024.</p></div>
+  </div>
+  <div class="tag" style="margin-top:30px">Who gains a day of warning</div>
+  <div class="who">
+    <div><b>Schools</b>Announce a shift to alternative delivery the evening before.</div>
+    <div><b>Employers</b>Move heavy outdoor work to the morning; rotate crews.</div>
+    <div><b>Power utilities</b>Line up reserves before demand spikes.</div>
+    <div><b>Health and LGUs</b>Pre-position cooling and heat-stroke response.</div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Read the question once, slowly. It has two halves: describe (where and when) and predict (a day ahead).</li>
+      <li>Three sub-questions map to the rest of the talk: Q1 and Q2 are descriptive analytics, Q3 is predictive.</li>
+      <li>Bottom row is the business value: who acts differently with a day of warning.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 5 DATA -->
+<section class="slide" data-title="260 million weather reports, read in the cloud">
+  <header class="hd">
+    <div class="kicker">04 &middot; The data</div>
+    <h2>260 million weather reports, read in the cloud</h2>
+    <p class="lede">NOAA Integrated Surface Database, public on the AWS Registry of Open Data: every reporting station in the world, 2023 and 2024.</p>
+  </header>
+  <div class="row" style="flex:1;gap:30px">
+    <div style="flex:1.05">
+      <div class="counters">
+        <div class="tile"><div class="n"><span class="count" data-to="96.9" data-dec="1">96.9</span><small> GiB</small></div><div class="t">raw CSV read in full (about 104 GB, above the 50 GB minimum)</div></div>
+        <div class="tile"><div class="n"><span class="count" data-to="26779">26,779</span></div><div class="t">files, one per station per year</div></div>
+        <div class="tile"><div class="n"><span class="count" data-to="260.8" data-dec="1">260.8</span><small>M</small></div><div class="t">weather reports</div></div>
+        <div class="tile k2"><div class="n" style="color:var(--ink)"><span class="count" data-to="13685">13,685</span></div><div class="t">stations</div></div>
+        <div class="tile k2"><div class="n" style="color:var(--ink)"><span class="count" data-to="248">248</span></div><div class="t">countries and territories</div></div>
+        <div class="tile k2"><div class="n" style="color:var(--ink)"><span class="count" data-to="458">458</span></div><div class="t">stations in Southeast Asia (373 with enough daily readings)</div></div>
+      </div>
+      <div class="card" style="margin-top:16px;padding:18px 24px;display:flex;gap:22px;align-items:center"><div style="font-size:34px;font-weight:900;color:var(--accent);letter-spacing:-.02em;white-space:nowrap">Why the cloud</div><p style="font-size:18px">On a laptop, 97 GiB would have to be downloaded first and parsed on one machine. On EMR, 12 worker cores read the files straight from S3 in parallel, and we pay only while the cluster runs.</p></div>
+    </div>
+    <div style="flex:.95;display:flex;flex-direction:column;gap:12px">
+      <div class="tag" style="margin:0">One report, decoded (hover the underlined fields)</div>
+      <div class="decode">
+        <span class="k">STATION</span> <span class="f" data-d="11-digit station ID: 6-digit USAF + 5-digit WBAN code.">48400099999</span><br>
+        <span class="k">DATE</span> <span class="f" data-d="Observation time in UTC. We shift it to local solar time from the station's longitude.">2024-04-28T06:00:00</span><br>
+        <span class="k">NAME</span> <span class="f" data-d="Station name ending in a FIPS country code. TH is Thailand; careful, RP is the Philippines and SG is Senegal.">"NAKHON SAWAN, TH"</span><br>
+        <span class="k">TMP</span> <span class="f" data-d="+0286 = 28.6 &deg;C (tenths of a degree). The ,1 is NOAA's quality code: passed all checks. +9999 means missing.">"+0286,1"</span>
+        <span class="k" style="margin-left:14px">DEW</span> <span class="f" data-d="Dew point 21.5 &deg;C, quality code 1. Dew point plus temperature give relative humidity.">"+0215,1"</span>
+      </div>
+      <div class="decode-out" id="decodeOut">Raw values are text with the quality code glued on, so every field must be parsed.</div>
+      <div class="thumbs">
+        <div class="thumb" data-img="assets/s3_listing.png" data-cap="aws s3 ls --summarize on the raw input: 13,434 objects (48.6 GiB) for 2023 and 13,345 (48.3 GiB) for 2024. User name redacted."><img src="assets/s3_listing.png" alt="S3 listing of the raw input"><div>S3 listing: 26,779 objects, 96.9 GiB</div></div>
+        <div class="thumb" data-img="assets/emr_instances.jpg" data-cap="Instances tab of the EMR cluster: 1 primary and 3 core m5.xlarge nodes (4 vCore, 16 GiB memory each), on-demand."><img src="assets/emr_instances.jpg" alt="EMR instances tab"><div>EMR: 1 primary + 3 core m5.xlarge, 16 GiB each</div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>NOAA ISD: hourly reports from airports (METAR), national weather services (SYNOP) and networks, merged by NOAA.</li>
+      <li>We read both full years: 26,779 files, 96.9 GiB. Click the S3 screenshot as proof of size; click the EMR one for the cluster (16 GiB nodes, the course limit).</li>
+      <li>Hover TMP: values are coded text like +0286,1. That is why parsing is the heaviest step.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 6 PIPELINE -->
+<section class="slide" data-title="From 97 GiB of CSV to day-ahead alerts">
+  <header class="hd">
+    <div class="kicker">05 &middot; Pipeline</div>
+    <h2>From 97 GiB of CSV to day-ahead alerts</h2>
+    <p class="lede">Click a stage to see what ran on the cluster and which BDCC idea it uses.</p>
+  </header>
+  <div class="pipe" id="pipe"></div>
+  <div style="display:flex;align-items:center;gap:16px;margin:2px 0 10px">
+    <button class="walk" id="walkBtn">Walk through</button>
+    <div class="pkey"><span><i style="background:var(--blue)"></i>Data on S3</span><span><i style="background:var(--orange)"></i>Spark on EMR</span><span><i style="background:var(--accent)"></i>Analytics</span><span><i style="background:var(--aqua)"></i>Outputs</span></div>
+  </div>
+  <div class="pdetail" id="pdetail"></div>
+  <aside class="notes">
+    <ul>
+      <li>Click through the stages, or press Walk through. Key idea: read the raw CSV once, save Parquet, and every later step is fast.</li>
+      <li>Ingest took about 67 minutes once; each model then trained and tested in about 2 minutes on 3 million rows.</li>
+      <li>Branch at the end: descriptive analytics (6a) and MLlib prediction (6b) share the same daily table.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 7 FUNNEL -->
+<section class="slide" data-title="Half the reports could not give a valid heat index">
+  <header class="hd">
+    <div class="kicker">06 &middot; Cleaning</div>
+    <h2>Half the reports could not give a valid heat index</h2>
+    <p class="lede">We explored first, then filtered for a reason at every step. Hover a bar.</p>
+    <button class="databtn" data-table="filtering">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:30px">
+    <div class="card" style="flex:1.45;padding:22px 24px"><div id="ch-funnel"></div></div>
+    <div class="col" style="flex:1">
+      <div class="card"><span class="tag">What exploration showed</span><h3>Missing values follow the report type</h3>
+        <p>Daily and monthly summaries never carry hourly values. The U.S. Climate Reference Network never reports dew point. Ships miss up to 79%. Regular station reports miss only 0.1% to 5.4%.</p></div>
+      <div class="card"><span class="tag">So we</span><h3>Dropped by cause, never imputed</h3>
+        <p>Filling a missing hour could invent or erase a heat peak. Physics check (step 5) removed just <b>one</b> report: NOAA's flags had caught the rest.</p></div>
+      <div class="card" style="background:#1f1a16;border-color:#1f1a16;color:#fff"><div style="font-size:46px;font-weight:900;letter-spacing:-.02em;color:#ffb38a" class="num">133,968,743</div>
+        <p style="color:#f3dfcf">station-hours kept (51.38% of raw), counted in a single pass with conditional sums.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Biggest cuts: step 3 (39.1 M reports without both temperature and dew point, mostly CRN05) and step 6 (74.0 M duplicate reports for the same station-hour).</li>
+      <li>We investigated why values were missing before dropping them. The professor's rubric asks for this.</li>
+      <li>All seven counts came from one Spark job with conditional sums, not seven passes over 260 M rows.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 8 WHERE -->
+<section class="slide" data-title="Southeast Asia is one of the world's heat hotspots">
+  <header class="hd">
+    <div class="kicker">07 &middot; Where</div>
+    <h2>Southeast Asia is one of the world's heat hotspots</h2>
+    <p class="lede">Cambodia, Thailand and Malaysia rank among the 7 countries with the highest share of Danger days, 2023 and 2024.</p>
+    <button class="databtn" data-table="countries">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.05;padding:16px 18px;display:flex;flex-direction:column">
+      <span class="tag">Share of days at Danger, each station (darker = more)</span>
+      <img src="assets/station_map.png" alt="Map of each station's share of Danger days, world and Southeast Asia" style="width:100%;display:block;margin-top:6px">
+      <p class="small" style="margin-top:18px;font-size:17px;color:var(--muted)">Five belts: Persian Gulf, South Asia, West Africa, Mexico and Central America, and mainland Southeast Asia. Stations with at least 300 valid days.</p>
+    </div>
+    <div class="card" style="flex:.95;padding:18px 22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span class="tag" style="margin:0">Top 15 countries, % of station-days at Danger</span>
+        <div class="legend" style="font-size:14.5px;gap:14px"><span><i style="background:#d7301f"></i>Southeast Asia</span><span><i style="background:#cfc6bd"></i>Other</span></div>
+      </div>
+      <div id="ch-countries"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Map: darker red means more Danger days. Hotspots line up with hot and humid belts.</li>
+      <li>Chart: Cambodia 25.3%, Thailand 23.4%, Malaysia 23.4%, Laos 20.5%, above India and Pakistan.</li>
+      <li>Watch the codes: these are FIPS codes, so SG is Senegal, not Singapore.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 9 TREND -->
+<section class="slide" data-title="2024 was worse in every well-covered country">
+  <header class="hd">
+    <div class="kicker">08 &middot; Trend</div>
+    <h2>2024 was worse in every well-covered country</h2>
+    <p class="lede">Share of station-days at Danger, Southeast Asian countries with at least 5 stations.</p>
+    <button class="databtn" data-table="sea">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.5;padding:18px 24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="seg" id="seaSeg"><button class="on" data-v="years">2023 vs 2024</button><button data-v="change">Change, points</button></div>
+        <div class="legend" id="seaLegend"><span><i style="background:#257de0"></i>2023</span><span><i style="background:#d7301f"></i>2024</span></div>
+      </div>
+      <div id="ch-sea"></div>
+      <p class="small" style="margin-top:6px">Not shown: Myanmar (2 stations), Brunei (1) and Singapore (3), too few stations to describe a country.</p>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="tile"><div class="n">14.6%<small> to </small>21.2%</div><div class="t">of all Southeast Asian station-days at Danger or worse, 2023 to 2024. The rise holds at 39.4 and 45 &deg;C too.</div></div>
+      <div class="tile k2"><div class="n" style="color:var(--ink)">84%<small> to </small>86%</div><div class="t">already at Extreme Caution or worse. A typical day is uncomfortable; 2024 pushed more of them over the line.</div></div>
+      <div class="tile plain"><div class="t" style="margin-top:0"><b>Why not use 33 &deg;C as the alert level?</b> It is reached on most days of the year, so it cannot single out dangerous ones.</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Thailand rose most: 18.7% to 28.1% (+9.4 points). Cambodia +8.9, Malaysia +7.1. Indonesia doubled. Philippines +3.2 (14.0% to 17.2%).</li>
+      <li>Toggle to Change to show the size of each rise.</li>
+      <li>Robustness: our Spark SQL check found the same rise at 39.4 and 45 &deg;C and with a stricter 20-reading daily rule (backup B5).</li>
+      <li>Caveat: two years show a change, not a long-term trend. 2024 was an unusually hot year.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 10 MONTHS -->
+<section class="slide" data-title="April and May peak; the Philippines runs later">
+  <header class="hd">
+    <div class="kicker">09 &middot; When in the year</div>
+    <h2>April and May peak; the Philippines runs later</h2>
+    <p class="lede">Share of station-days at Danger by month. Hover the chart; switch the region.</p>
+    <button class="databtn" data-table="months">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.6;padding:18px 24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div class="seg" id="monSeg"><button class="on" data-v="SEA">Southeast Asia</button><button data-v="PH">Philippines</button></div>
+        <div class="legend"><span><i class="ln" style="background:#257de0"></i>2023</span><span><i class="ln" style="background:#d7301f"></i>2024</span></div>
+      </div>
+      <div id="ch-months"></div>
+    </div>
+    <div class="col" style="flex:1" id="monSide"></div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Southeast Asia: April 2024 hit 51.8% of station-days at Danger, against 30.9% in April 2023. The season also started earlier (January to March 2024).</li>
+      <li>Switch to Philippines: peak in May (44.4%), still 39.0% in June, second peak in August (32.3%).</li>
+      <li>Policy link: DepEd moved classes back to a June opening. Our data say June and August still need heat plans.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 11 HOURS -->
+<section class="slide" data-title="Danger lives between 12:00 and 16:00">
+  <header class="hd">
+    <div class="kicker">10 &middot; When in the day</div>
+    <h2>Danger lives between 12:00 and 16:00</h2>
+    <p class="lede">All Southeast Asian stations, 2023 and 2024, by local solar hour. Hover to compare the two panels.</p>
+    <button class="databtn" data-table="hours">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.6;padding:16px 22px"><div id="ch-hours"></div></div>
+    <div class="col" style="flex:1">
+      <div class="tile"><div class="n">10<small> to </small>13%</div><div class="t">of station-hours reach Danger from 12:00 to 16:00, with a mean heat index of 35.7 to 36.8 &deg;C.</div></div>
+      <div class="tile k2"><div class="n" style="color:var(--ink)">06:00</div><div class="t">is the coolest hour (mean 25.8 &deg;C). Before 09:00 and after 20:00, at most 0.3% of hours reach Danger.</div></div>
+      <div class="tile k1"><div class="t" style="margin-top:0"><b>Nights bring little relief.</b> The mean stays at Caution (27 &deg;C or more) until about 03:00.</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Two panels on one time axis on purpose: mean heat index on top, share of Danger hours below. No double axis.</li>
+      <li>12:00 to 16:00 is the window to protect. Mornings are the safe slot for PE, flag ceremonies and heavy outdoor work.</li>
+      <li>Solar time: in Peninsular Malaysia and Singapore the clock runs about an hour ahead of the sun, so the peak shows about an hour later on the clock.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 12 CITIES -->
+<section class="slide" data-title="Thailand's central plains lead the region">
+  <header class="hd">
+    <div class="kicker">11 &middot; Most exposed places</div>
+    <h2>Thailand's central plains lead the region</h2>
+    <p class="lede">Southeast Asian stations with the most Danger days in 2024 (at least 300 valid days). Click a bar.</p>
+    <button class="databtn" data-table="cities">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.55;padding:18px 24px">
+      <div class="legend" style="margin-bottom:8px;font-size:15px"><span><i style="background:#257de0"></i>Thailand</span><span><i style="background:#00b894"></i>Malaysia</span><span><i style="background:#f47230"></i>Laos</span><span><i style="background:#f0e9e2;border:1px solid #e0d6cc"></i>Other observed days</span></div>
+      <div id="ch-cities"></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="card" id="cityCard" style="min-height:300px"></div>
+      <div class="card"><h3>11 of the top 15 are Thai</h3><p>No Philippine station makes the list, in line with the Philippines' lower national share (17.2% in 2024).</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Nakhon Sawan: 215 Danger days out of 344 observed, 62.5%. Most top stations sit in Thailand's central plains.</li>
+      <li>Non-Thai entries: Sri Aman, Kota Kinabalu and Mersing in Malaysia, and Wattay airport in Vientiane, Laos.</li>
+      <li>We rank by number of days, not by peak value: a single faulty humidity reading can inflate a peak, but changes a day count by at most one.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 13 MODEL -->
+<section class="slide" data-title="Can we warn a day ahead?">
+  <header class="hd">
+    <div class="kicker">12 &middot; Prediction</div>
+    <h2>Can we warn a day ahead?</h2>
+    <p class="lede">Will tomorrow's maximum heat index reach 42 &deg;C? Three Spark MLlib models against &ldquo;tomorrow = today&rdquo;, trained on 2023, tested on 2024.</p>
+    <button class="databtn" data-table="models">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.6;padding:18px 24px">
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+        <div class="ctl">Alert cutoff <div class="seg" id="cutSeg"><button data-v="default">0.5 (default)</button><button class="on" data-v="tuned">0.95 (tuned)</button></div></div>
+        <div class="ctl">Stations <div class="seg" id="scopeSeg"><button data-v="All stations">All</button><button class="on" data-v="Southeast Asia">Southeast Asia</button></div></div>
+      </div>
+      <div class="legend" style="margin:8px 0 0"><span><i style="background:#257de0"></i>Precision: alerts that were right</span><span><i style="background:#00b894"></i>Recall: Danger days caught</span><span><i style="background:#f47230"></i>F1: balance of both</span><span><i class="ln" style="background:repeating-linear-gradient(90deg,#1f1a16 0 6px,transparent 6px 10px)"></i>Baseline F1 0.68</span></div>
+      <div id="ch-model"></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="card" style="padding:18px 22px"><span class="tag">Setup</span>
+        <p style="font-size:17.5px"><b>Train</b> 2,975,665 station-days (2023) &middot; <b>Test</b> 2,923,188 (2024), of which 100,626 in Southeast Asia. Only <b>2.26%</b> of training days are Danger days, so we weight each one about 43 times a normal day.</p></div>
+      <div class="card" id="modelSay" style="flex:1;border-left:6px solid var(--accent)"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Start on 0.5 (default): the models catch 98% of Danger days, but only about 1 in 3 alerts is right. F1 is below the baseline.</li>
+      <li>Switch to 0.95 (tuned): chosen on held-out 2023 data, never on 2024. GBT reaches F1 0.70 in Southeast Asia, above the baseline's 0.68.</li>
+      <li>Why F1 and not accuracy: never alerting would already be 97.7% accurate.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 14 FEATURES -->
+<section class="slide" data-title="Heat waves persist, so today predicts tomorrow">
+  <header class="hd">
+    <div class="kicker">13 &middot; Why the baseline is hard to beat</div>
+    <h2>Heat waves persist, so today predicts tomorrow</h2>
+    <p class="lede">Feature importance of the tuned Gradient-Boosted Trees model. Hover a bar.</p>
+    <button class="databtn" data-table="features">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.45;padding:18px 24px"><div id="ch-feat"></div></div>
+    <div class="col" style="flex:1">
+      <div class="tile"><div class="n">84%</div><div class="t">of the model's importance is today's maximum heat index. The 7-day mean adds 5%, humidity (dew point) 2.3%.</div></div>
+      <div class="tile k2"><div class="n" style="color:var(--ink)">0.1%</div><div class="t">for today's maximum <b>temperature</b>. Once the heat index is known, temperature adds almost nothing: humidity decides.</div></div>
+      <div class="tile plain"><span class="tag">Forecasting the value in &deg;C (GBT regressor)</span>
+        <div class="t" style="margin-top:4px">Southeast Asia RMSE <b>2.71 &deg;C</b> vs 2.85 for persistence (<b>4.9% lower</b>). With errors of about 2 &deg;C, a forecast of 41 &deg;C means &ldquo;near the line&rdquo;, not &ldquo;safe&rdquo;.</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>This explains the modest gain: dangerous heat lasts several days, so today's value carries most of the signal.</li>
+      <li>The models add trend, humidity, season and place. Their real advantages are higher recall and an adjustable cutoff.</li>
+      <li>Same story for the forecast in degrees: 4.9% lower error than persistence in Southeast Asia.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 15 ALERTS -->
+<section class="slide" data-title="Alerts work best where heat is most persistent">
+  <header class="hd">
+    <div class="kicker">14 &middot; Alerts per city</div>
+    <h2>Alerts work best where heat is most persistent</h2>
+    <p class="lede">2024 alerts from the tuned GBT (cutoff 0.95) at the 15 Southeast Asian stations with the most Danger days.</p>
+    <button class="databtn" data-table="alerts">View data</button>
+  </header>
+  <div class="row" style="flex:1;gap:26px">
+    <div class="card" style="flex:1.65;padding:18px 24px">
+      <div class="legend" style="margin-bottom:8px;font-size:15px"><span><i style="background:#257de0"></i>Danger days caught</span><span><i style="background:#f47230"></i>Danger days missed</span><span><i class="hatch"></i>False alarms</span></div>
+      <div id="ch-alerts"></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="tile"><div class="n">95%</div><div class="t">of Nakhon Sawan's 203 Danger days caught a day ahead (192), 86% of its alerts correct.</div></div>
+      <div class="tile k2"><div class="n" style="color:var(--ink)">85<small> to </small>94%</div><div class="t">caught at the other Thai stations shown, with 73% to 86% of alerts correct.</div></div>
+      <div class="tile k1"><div class="n" style="color:var(--ink)">61<small> to </small>79%</div><div class="t">at Malaysian stations. One possible reason we could not test: sea breezes and showers break hot spells more often.</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Read one bar: Nakhon Sawan, 192 caught, 11 missed, 31 false alarms.</li>
+      <li>Thai inland stations are easiest; coastal Malaysian stations are harder. Testing why needs wind and rain data we did not read (future work).</li>
+      <li>Counts here (203) are lower than the ranking (215) because the model only scores days with both a previous and next day observed.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 16 RECS -->
+<section class="slide" data-title="Plan for the season and the hour, act a day early">
+  <header class="hd" style="margin-bottom:16px">
+    <div class="kicker">15 &middot; So what</div>
+    <h2>Plan for the season and the hour, act a day early</h2>
+  </header>
+  <div class="row" style="gap:24px">
+    <div class="card" style="flex:1.55;padding:16px 22px">
+      <span class="tag">Risk calendar: % of station-days at Danger</span>
+      <div id="ch-cal"></div>
+    </div>
+    <div class="card" style="flex:1;padding:16px 22px;display:flex;flex-direction:column;align-items:center">
+      <span class="tag" style="align-self:flex-start">Heat clock: % of hours at Danger, by local hour</span>
+      <div id="ch-clock"></div>
+    </div>
+  </div>
+  <div class="recs">
+    <div class="card"><h3>Schools</h3><p>Plan for <b>April to June</b>: 39% of Philippine station-days in June 2024 hit Danger. Hold PE and flag ceremonies <b>before 09:00</b>. Announce class shifts the evening before.</p></div>
+    <div class="card"><h3>Employers</h3><p>Move heavy outdoor work out of <b>12:00 to 16:00</b> on forecast Danger days and rotate crews, in line with DOLE's heat-stress categories.</p></div>
+    <div class="card"><h3>Utilities</h3><p>Expect the tightest demand on <b>April and May afternoons</b>. Use a day-ahead alert to line up reserves and demand response.</p></div>
+    <div class="card"><h3>Set your own cutoff</h3><p>Schools and hospitals: <b>lower it</b> to miss fewer Danger days. Factories: <b>raise it</b> to cut false alarms. One model, different needs.</p></div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>The calendar is the season view; the clock is the daily view. Together they say when to plan and when to act.</li>
+      <li>Recommendations follow directly from our numbers: April to June, before 09:00, avoid 12:00 to 16:00, act the evening before.</li>
+      <li>The adjustable cutoff is a feature, not a weakness: each user picks their own balance of misses and false alarms.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 17 BDCC -->
+<section class="slide" data-title="What BDCC made possible">
+  <header class="hd">
+    <div class="kicker">16 &middot; BDCC in action</div>
+    <h2>What the course made possible</h2>
+    <p class="lede">260 million rows do not fit on a laptop. Click a tile to see where we used each idea.</p>
+  </header>
+  <div class="flipgrid" style="grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr" id="bdccGrid"></div>
+  <aside class="notes">
+    <ul>
+      <li>Pick two or three tiles to flip, depending on time. Best ones: Parquet (read once), try_ functions (ANSI mode), and MLlib with class weights.</li>
+      <li>Message: each course topic solved a concrete problem we hit, not a checklist.</li>
+      <li>If asked about recommenders or frequent itemsets: they fit basket and rating data, not a time series of weather, so we did not force them in.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 18 PROCESS -->
+<section class="slide" data-title="How we got here">
+  <header class="hd">
+    <div class="kicker">17 &middot; Our process</div>
+    <h2>How we got here</h2>
+    <p class="lede">Click a step. Heat was our first pick; most of our thinking went into how to do it right.</p>
+  </header>
+  <div class="tl" id="tl"></div>
+  <div class="pd">
+    <div class="card" id="tlCard"></div>
+    <div class="card" style="padding:18px 24px"><span class="tag">Proposal vs final</span>
+      <ul class="chg">
+        <li><b class="b-same">Kept</b>Question, data (96.9 GiB, 2023 and 2024), the 42 &deg;C threshold, three classifiers vs a persistence baseline, a &deg;C forecast, train 2023 and test 2024.</li>
+        <li><b class="b-chg">Changed</b>Cluster ran in Sydney, where our EMR Studio and roles were set up, not in us-east-1 as proposed.</li>
+        <li><b class="b-add">Added</b>Filtering rules from the exploration, the 8-reading daily rule, class weights, a tuned cutoff, and a Spark SQL cross-check.</li>
+        <li><b class="b-shw">Reframed</b>The planned city-by-month heatmap became the risk calendar, the hour profile and the city ranking.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Heat was our first topic. The April 2024 suspensions were fresh, the impact is public, and NOAA's data is open and big enough.</li>
+      <li>The turning point was the first model run: great recall, poor precision. We fixed it by tuning the cutoff on 2023 only.</li>
+      <li>Be upfront about the one real change from the proposal: the cluster region.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 19 DECISIONS -->
+<section class="slide" data-title="Every design choice had an alternative">
+  <header class="hd">
+    <div class="kicker">18 &middot; Choices we weighed</div>
+    <h2>Every design choice had an alternative</h2>
+    <p class="lede">Click a card to see what we chose and why.</p>
+  </header>
+  <div class="flipgrid" style="grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr" id="decGrid"></div>
+  <aside class="notes">
+    <ul>
+      <li>Do not flip all ten. Pick the ones the panel reacts to, or keep this slide for Q&amp;A.</li>
+      <li>Strongest three: split by time (no leakage), 42 &deg;C threshold (what decision-makers already use), Parquet once (cost and speed).</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 20 LIMITS -->
+<section class="slide" data-title="What this does not tell us yet">
+  <header class="hd">
+    <div class="kicker">19 &middot; Honest limits</div>
+    <h2>What this does not tell us yet</h2>
+  </header>
+  <div class="two">
+    <div class="card"><span class="tag">Limitations</span>
+      <ul class="lst">
+        <li><b>Two years</b> show a change, not a long-term trend; 2024 was unusually hot.</li>
+        <li><b>Uneven coverage:</b> stations sit mostly at airports and in lowlands; Brunei, Myanmar and Singapore have 1 to 3 each.</li>
+        <li><b>Estimated heat index</b> from NOAA stations, not PAGASA's official values.</li>
+        <li><b>3-hourly stations</b> can miss the true afternoon peak.</li>
+        <li><b>No forecast inputs:</b> the models only see the past and present at each station.</li>
+      </ul>
+    </div>
+    <div class="card"><span class="tag">Next steps</span>
+      <ul class="lst nx">
+        <li><b>More years</b> from NOAA's successor dataset (GHCNh), since ISD stopped updating in August 2025.</li>
+        <li><b>Add numerical weather forecasts</b> as features: the best way to beat persistence at the start and end of a heat wave.</li>
+        <li><b>Wind, cloud and rain</b> from the unused columns, to explain coastal misses.</li>
+        <li><b>A Southeast Asia-only model</b> with calibrated probabilities (&ldquo;a 40% chance of Danger tomorrow&rdquo;).</li>
+        <li><b>Validate against PAGASA</b> records and build a city alert dashboard.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <ul>
+      <li>Say the limits before the panel does. The biggest two: only two years, and no forecast inputs.</li>
+      <li>Next step with the most value: add weather forecasts as features, which tells the model when a heat wave starts or breaks.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- 21 CLOSE -->
+<section class="slide dark" data-title="The answer">
+  <div class="kicker">The answer</div>
+  <div class="ans">
+    <div><b>Where</b><p>Mainland Southeast Asia. Thailand's central plains lead, with Nakhon Sawan at 215 Danger days out of 344 in 2024.</p></div>
+    <div><b>When</b><p>April and May (51.8% of station-days in April 2024); in the Philippines May to June, again in August. 12:00 to 16:00 each day.</p></div>
+    <div><b>Trend</b><p>Up in every well-covered country from 2023 to 2024: +3.2 points in the Philippines to +9.4 in Thailand.</p></div>
+    <div><b>Predict</b><p>Yes. GBT catches 72% of Southeast Asia's Danger days a day ahead, 69% of alerts correct (F1 0.70 vs 0.68).</p></div>
+  </div>
+  <div class="thanks">Thank you.<br>Questions?</div>
+  <div class="url">Slides: betharna.github.io/beat-the-heat &middot; Full report and notebooks in our submission</div>
+  <aside class="notes">
+    <ul>
+      <li>Read the four answers. End on: a one-day warning is feasible today, and forecasts would make it better.</li>
+      <li>For Q&amp;A, press O to jump to any slide, including the backup slides at the end.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- BACKUPS -->
+<section class="slide backup" data-title="Backup: filtering steps">
+  <header class="hd"><div class="kicker">Backup &middot; Data filtering</div><h2>Reports kept after each step</h2></header>
+  <div class="card" id="tb-filter"></div>
+  <aside class="notes"><ul><li>Use if asked why half the data was dropped. Steps 3 and 6 account for almost all of it.</li></ul></aside>
+</section>
+
+<section class="slide backup" data-title="Backup: model results">
+  <header class="hd"><div class="kicker">Backup &middot; Models</div><h2>All model results on the 2024 test year</h2></header>
+  <div class="row" style="gap:24px;align-items:flex-start">
+    <div class="card" style="flex:1.5" id="tb-models"></div>
+    <div class="col" style="flex:1">
+      <div class="card" id="tb-cutoff"></div>
+      <div class="card" id="tb-reg"></div>
+    </div>
+  </div>
+  <aside class="notes"><ul><li>Cutoff chosen on a random 80/20 split of 2023 from {0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.99}; all three picked 0.95.</li><li>0.95 under weights of about 43 to 1 corresponds to an unweighted probability of about 30%.</li></ul></aside>
+</section>
+
+<section class="slide backup" data-title="Backup: heat index method">
+  <header class="hd"><div class="kicker">Backup &middot; Method</div><h2>How we computed the heat index</h2></header>
+  <div class="two" style="grid-template-columns:1fr 1fr;gap:24px">
+    <div class="col">
+      <div class="card"><h3>1. Local solar time</h3><div class="eq">t<sub>local</sub> = t<sub>UTC</sub> + round(&lambda; / 15&deg;) hours</div><p class="small" style="margin-top:8px">&lambda; = longitude east. Manila (121&deg; E) gets UTC+8, Bangkok (100.5&deg; E) UTC+7.</p></div>
+      <div class="card"><h3>2. Relative humidity (Magnus)</h3><div class="eq" style="font-size:19px">RH = 100 &middot; exp( 17.625 T<sub>d</sub> / (243.04 + T<sub>d</sub>) &minus; 17.625 T / (243.04 + T) )</div></div>
+      <div class="card"><h3>3. Daily rule</h3><p>Keep a station-day only with at least 8 hourly readings, including one between 12:00 and 16:00. Keep its <b>maximum</b> heat index, the value PAGASA warns on.</p></div>
+    </div>
+    <div class="col">
+      <div class="card"><h3>4. Heat index (NWS / Rothfusz, T in &deg;F)</h3>
+        <div class="eq" style="font-size:19px">HI<sub>simple</sub> = 0.5 [T + 61 + 1.2 (T &minus; 68) + 0.094 RH]<br>if (HI<sub>simple</sub> + T) / 2 &ge; 80 &deg;F use the regression:<br>HI = &minus;42.379 + 2.049 T + 10.143 RH &minus; 0.2248 T&middot;RH &minus; 0.00684 T&sup2; &minus; 0.0548 RH&sup2; + 0.00123 T&sup2;RH + 0.00085 T&middot;RH&sup2; &minus; 0.00000199 T&sup2;RH&sup2;</div>
+        <p class="small" style="margin-top:8px">Converted back to &deg;C. Same regression PAGASA uses (about &plusmn;1.3 &deg;C). The two small NWS adjustments apply far below 42 &deg;C, so we left them out.</p></div>
+      <div class="card"><h3>5. PAGASA categories</h3><p>Caution 27 to 32 &deg;C &middot; Extreme Caution 33 to 41 &deg;C &middot; <b class="hl">Danger 42 to 51 &deg;C</b> &middot; Extreme Danger 52 &deg;C and above.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><ul><li>Use if asked about the formula or the time zone choice.</li></ul></aside>
+</section>
+
+<section class="slide backup" data-title="Backup: data quality by report type">
+  <header class="hd"><div class="kicker">Backup &middot; Data exploration</div><h2>Missing values by NOAA report type</h2></header>
+  <div class="card" id="tb-types"></div>
+  <aside class="notes"><ul><li>Missingness is structural: summaries, snow reports, hydrology messages and CRN05 never carry dew point.</li></ul></aside>
+</section>
+
+<section class="slide backup" data-title="Backup: Spark SQL cross-check" id="s9slide">
+  <header class="hd"><div class="kicker">Backup &middot; Checks</div><h2>Spark SQL cross-check and other thresholds</h2></header>
+  <div class="row" style="gap:24px;align-items:flex-start">
+    <div class="card" style="flex:1.2"><h3>Danger share of Southeast Asian station-days at four thresholds</h3>
+      <table class="t"><thead><tr><th>Threshold</th><th>Meaning</th><th class="r">2023</th><th class="r">2024</th><th class="r">Change</th></tr></thead><tbody>
+      <tr><td>33 &deg;C</td><td>PAGASA Extreme Caution</td><td class="r">83.72%</td><td class="r">86.36%</td><td class="r">+2.64</td></tr>
+      <tr><td>39.4 &deg;C</td><td>NWS Danger (103 &deg;F)</td><td class="r">35.52%</td><td class="r">43.66%</td><td class="r">+8.14</td></tr>
+      <tr class="hi"><td>42 &deg;C</td><td>PAGASA Danger (our threshold)</td><td class="r">14.55%</td><td class="r">21.18%</td><td class="r">+6.63</td></tr>
+      <tr><td>45 &deg;C</td><td>Stricter than Danger</td><td class="r">3.51%</td><td class="r">6.52%</td><td class="r">+3.01</td></tr>
+      </tbody></table>
+      <p class="small" style="margin-top:10px">112,612 station-days in 2023 and 112,649 in 2024. Every country with at least 5 stations rose at 42 and 45 &deg;C. The Philippines fell slightly at 39.4 &deg;C (&minus;0.3) and 33 &deg;C (&minus;3.5): its rise came from the hottest days.</p></div>
+    <div class="col" style="flex:1">
+      <div class="card"><h3>Same answer in SQL</h3><p>The country table and the city ranking recomputed in Spark SQL match the DataFrame results exactly.</p></div>
+      <div class="card"><h3>Stricter daily rule (20+ readings)</h3><p>Only 30.2% of Southeast Asian station-days qualify, yet the Danger share still rose in all six countries with 5+ such stations (Thailand 13.8% to 25.7%, Philippines 11.9% to 16.0%).</p></div>
+      <div class="card"><h3>Station coverage</h3><p>458 Southeast Asian stations pass filtering; 373 reach the daily table. Myanmar keeps 2 of 44 and Laos 5 of 21: they report too rarely for the daily rule.</p></div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:12px">Run as one EMR step on a fresh 1 + 3 m5.xlarge cluster that shut down when the step finished; output saved in section9_output.txt.</p>
+  <aside class="notes"><ul><li>Section 9 of the analysis notebook: the main tables recomputed in Spark SQL, Danger shares at other thresholds, and a stricter daily rule.</li></ul></aside>
+</section>
+
+</div></div>
+
+<div id="progress"></div>
+<div id="chrome">
+  <button id="bPrev" title="Previous (Left arrow)" aria-label="Previous slide">&lsaquo;</button>
+  <button id="bNext" title="Next (Right arrow)" aria-label="Next slide">&rsaquo;</button>
+  <button id="bOv" title="Overview (O)" aria-label="Overview">O</button>
+  <button id="bNotes" title="Speaker notes (N)" aria-label="Speaker notes">N</button>
+  <button id="bPres" title="Presenter window (P)" aria-label="Presenter window">P</button>
+  <button id="bFs" title="Full screen (F)" aria-label="Full screen">F</button>
+  <button id="bHelp" title="Keys (?)" aria-label="Help">?</button>
+</div>
+<div id="notesPanel"></div>
+<div id="overview"></div>
+<div id="modal"><div class="mbox"><button class="x" aria-label="Close">&times;</button><div id="mbody"></div></div></div>
+<div id="help"><div class="mbox" style="max-width:620px"><button class="x" aria-label="Close">&times;</button><h3>Keys</h3>
+  <div class="keys">
+    <div><kbd>Right</kbd> <kbd>Space</kbd></div><div>Next slide</div>
+    <div><kbd>Left</kbd></div><div>Previous slide</div>
+    <div><kbd>Home</kbd> <kbd>End</kbd></div><div>First or last slide</div>
+    <div><kbd>O</kbd></div><div>Overview, jump to any slide or backup</div>
+    <div><kbd>N</kbd></div><div>Speaker notes under the slide</div>
+    <div><kbd>P</kbd></div><div>Presenter window (notes, timer, next slide), synced with this one</div>
+    <div><kbd>F</kbd></div><div>Full screen</div>
+    <div><kbd>Esc</kbd></div><div>Close a panel</div>
+  </div></div></div>
+<div id="pv">
+  <div class="side">
+    <div class="lbl2" style="margin-top:0">Elapsed</div>
+    <div class="timer" id="pvTimer">00:00</div>
+    <div class="lbl2">Slide</div><div class="nx" id="pvNum"></div>
+    <div class="lbl2">Next</div><div class="nx" id="pvNext"></div>
+    <div class="btns"><button id="pvPrev">Previous</button><button id="pvNextB">Next</button><button id="pvReset">Reset timer</button></div>
+  </div>
+  <div class="notes2" id="pvNotes"></div>
+</div>
+<div id="tip"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var NS="http://www.w3.org/2000/svg";
+var BLUE="#257de0",AQUA="#00b894",ORANGE="#f47230",RED="#d7301f",GREY="#cfc6bd",TRACK="#f0e9e2";
+var CAT=["#d9d9d9","#fee391","#fe9929","#d7301f","#7f0000"];
+function fmtInt(n){return Math.round(n).toLocaleString("en-US")}
+function E(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);if(attrs)for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined&&text!==null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function mkSVG(host,w,h){host.innerHTML="";return E("svg",{viewBox:"0 0 "+w+" "+h,width:w,height:h,"class":"chart"},host)}
+function hpath(x,y,w,h,r){if(w<=0.5)return "M"+x+","+y+"h0.5v"+h+"h-0.5Z";r=Math.min(r,w,h/2);return "M"+x+","+y+"H"+(x+w-r)+"Q"+(x+w)+","+y+" "+(x+w)+","+(y+r)+"V"+(y+h-r)+"Q"+(x+w)+","+(y+h)+" "+(x+w-r)+","+(y+h)+"H"+x+"Z"}
+function vpath(x,base,w,h,r){if(h<=0.5)return "M"+x+","+base+"h"+w+"v-0.5h-"+w+"Z";r=Math.min(r,h,w/2);var y=base-h;return "M"+x+","+base+"V"+(y+r)+"Q"+x+","+y+" "+(x+r)+","+y+"H"+(x+w-r)+"Q"+(x+w)+","+y+" "+(x+w)+","+(y+r)+"V"+base+"Z"}
+function catOf(hi){return hi>=52?4:hi>=42?3:hi>=33?2:hi>=27?1:0}
+var CATNAME=["Not hazardous","Caution","Extreme Caution","Danger","Extreme Danger"];
+var CATEFF=["No heat warning at this level.","Fatigue is possible with long exposure and activity.","Heat cramps and heat exhaustion are possible.","Heat cramps and exhaustion are likely. Heat stroke is probable with continued activity.","Heat stroke is imminent with continued exposure."];
+
+/* ---------------- DATA (from the report's result tables) ---------------- */
+var D={
+ countries:[["AE","United Arab Emirates",8,5568,1899,34.11],["QA","Qatar",7,4956,1596,32.20],["SG","Senegal",12,8427,2686,31.87],["BG","Bangladesh",38,14414,4185,29.03],["CB","Cambodia",18,5312,1343,25.28],["TH","Thailand",130,87913,20592,23.42],["MY","Malaysia",27,19314,4510,23.35],["PK","Pakistan",50,20898,4439,21.24],["IN","India",159,84637,17336,20.48],["LA","Laos",5,3253,666,20.47],["ML","Mali",15,6054,1198,19.79],["YM","Yemen",3,1191,231,19.40],["DR","Dominican Republic",10,6142,1147,18.67],["KU","Kuwait",12,1829,340,18.59],["GH","Ghana",21,3435,628,18.28]],
+ seaAll:[["BM","Myanmar",2,33.05,38.46],["BX","Brunei",1,47.40,37.01],["CB","Cambodia",18,21.24,30.17],["TH","Thailand",129,18.71,28.08],["MY","Malaysia",27,19.87,26.98],["LA","Laos",5,17.95,23.14],["VM","Vietnam",31,15.01,18.46],["RP","Philippines",51,13.98,17.18],["ID","Indonesia",103,5.35,10.86],["SN","Singapore",3,2.47,0.66]],
+ months:{SEA_2023:[0.6,1.0,6.8,30.9,37.1,22.0,18.1,16.0,13.1,11.2,9.4,5.6],SEA_2024:[3.6,7.6,15.7,51.8,50.3,32.7,17.1,27.7,19.2,15.5,9.2,3.3],PH_2023:[0.0,0.0,2.4,9.5,27.3,23.5,17.0,22.2,17.5,11.3,9.3,2.2],PH_2024:[0.6,0.2,1.5,24.2,44.4,39.0,15.6,32.3,17.0,13.8,7.6,2.4]},
+ hourHI:[28.3,27.7,27.6,27.1,26.6,26.5,25.8,26.6,30.1,31.9,33.5,35.7,36.1,36.3,36.8,36.3,35.7,34.5,32.8,31.7,30.7,29.8,29.4,28.9],
+ hourDanger:[0.1,0.1,0.0,0.0,0.0,0.0,0.0,0.1,0.2,1.4,3.5,5.8,10.3,12.8,11.0,12.4,10.8,3.9,3.2,1.9,0.3,0.3,0.3,0.1],
+ cities:[["48400099999","Nakhon Sawan","TH",344,215],["48430099999","Khao E To","TH",344,199],["96001199999","Sri Aman","MY",353,196],["48415099999","Ayutthaya","TH",345,191],["48386099999","Pichit Agromet","TH",344,186],["48940099999","Wattay Intl., Vientiane","LA",353,182],["96471099999","Kota Kinabalu Intl.","MY",354,182],["48419099999","Pathumthani","TH",344,177],["48401099999","Takfa Agromet","TH",339,176],["48425099999","Suphan Buri","TH",344,176],["48418099999","Bua Chum","TH",342,170],["48560099999","Phatthalung Agromet","TH",339,169],["48602199999","Mersing","MY",353,169],["48451099999","Nakhonpathom","TH",343,166],["48570099999","Khoun Khan","TH",334,161]],
+ alerts:[["48400099999","Nakhon Sawan","TH",203,223,192],["96001199999","Sri Aman","MY",187,186,115],["48430099999","Khao E To","TH",184,202,160],["48415099999","Ayutthaya","TH",179,203,161],["48386099999","Pichit Agromet","TH",177,203,166],["48940099999","Wattay Intl., Vientiane","LA",176,187,142],["96471099999","Kota Kinabalu Intl.","MY",173,165,120],["48401099999","Takfa Agromet","TH",166,186,156],["48602199999","Mersing","MY",164,168,130],["48425099999","Suphan Buri","TH",164,194,149],["48419099999","Pathumthani","TH",162,189,138],["48990099999","Kandal","CB",160,164,148],["48560099999","Phatthalung Agromet","TH",157,179,139],["48418099999","Bua Chum","TH",156,171,134],["48451099999","Nakhonpathom","TH",156,170,141]],
+ models:[["default","All stations","Baseline",null,.680,.680,.680],["default","All stations","Logistic Regression",.989,.279,.980,.434],["default","All stations","Random Forest",.990,.330,.975,.493],["default","All stations","Gradient-Boosted Trees",.990,.312,.978,.473],
+   ["tuned","All stations","Baseline",null,.680,.680,.680],["tuned","All stations","Logistic Regression",.989,.662,.694,.678],["tuned","All stations","Random Forest",.990,.677,.706,.691],["tuned","All stations","Gradient-Boosted Trees",.990,.687,.709,.698],
+   ["tuned","Southeast Asia","Baseline",null,.680,.680,.680],["tuned","Southeast Asia","Logistic Regression",.914,.688,.698,.693],["tuned","Southeast Asia","Random Forest",.919,.662,.741,.699],["tuned","Southeast Asia","Gradient-Boosted Trees",.920,.685,.721,.703]],
+ features:[["max_hi","Today's max heat index",.839],["hi_roll7","7-day mean of max heat index",.049],["mean_dew","Today's mean dew point",.023],["doy_sin","Season (sine of day of year)",.016],["lat","Latitude",.016],["lon","Longitude",.014],["doy_cos","Season (cosine of day of year)",.012],["hi_lag1","Yesterday's max heat index",.010],["hi_lag2","Max heat index 2 days back",.008],["elev","Elevation",.005],["temp_roll7","7-day mean of max temperature",.004],["mean_rh","Today's mean humidity",.003],["max_temp","Today's max temperature",.001]],
+ filtering:[[0,"Raw observations",260753948,"Everything NOAA published for 2023 and 2024."],[1,"Without daily and monthly summaries (SOD, SOM)",259415777,"Summary records are not hourly readings and never carry temperature and dew point."],[2,"Fixed stations only",247506622,"Ships (FM-13) and mobile land stations (FM-14) have no fixed place for a daily series and miss 10% to 79% of values."],[3,"Temperature and dew point both present",208399658,"The heat index needs both. Removes CRN05, SHEF and snow records, which lack dew point."],[4,"Without suspect or erroneous quality flags",207947228,"NOAA quality codes 2, 3, 6 and 7."],[5,"Valid time, location and physical range",207947227,"Unparsable time or place, temperature outside -90 to 57 °C, or dew point above temperature. Only 1 report removed."],[6,"One reading per station-hour",133968743,"Many stations send a METAR and a SYNOP for the same hour; averaging stops busy stations counting twice."]],
+ types:[["FM-15","METAR aviation routine weather report",123789827,1.00,1.47],["FM-12","SYNOP report from a fixed land station",73165001,3.37,5.43],["CRN05","US Climate Reference Network (5-minute)",32564433,0.78,100.00],["FM-16","SPECI aviation special weather report",8982186,0.85,1.48],["SAO","Airways report",8503237,0.09,0.94],["FM-13","SHIP report from a sea station",6282745,19.74,79.22],["FM-14","SYNOP MOBIL report from a mobile land station",5626410,10.32,15.46],["SOD","Summary of day (US ASOS/AWOS)",1312752,100.00,100.00],["SHEF","Standard Hydrologic Exchange Format",431517,90.01,100.00],["SURF","Surface Radiation Network report",50904,0.70,0.71],["SOM","Summary of month (US ASOS/AWOS)",25419,100.00,100.00],["MESOW","MESONET snow observations",11279,100.00,100.00]],
+ cutoff:[["Logistic Regression",0.95,.667],["Random Forest",0.95,.679],["Gradient-Boosted Trees",0.95,.681]],
+ reg:[["All stations","Persistence",3.71,2.66],["All stations","GBT regressor",3.61,2.64],["Southeast Asia","Persistence",2.85,2.03],["Southeast Asia","GBT regressor",2.71,1.99]]
+};
+D.sea=D.seaAll.filter(function(r){return r[2]>=5}).sort(function(a,b){return b[4]-a[4]});
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MONTHS_L=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var CTRY={TH:"Thailand",MY:"Malaysia",LA:"Laos",CB:"Cambodia"};
+var CCOL={TH:BLUE,MY:AQUA,LA:ORANGE,CB:"#8a7f76"};
+var SEA_HI={CB:1,TH:1,MY:1,LA:1};
+function hh(h){return (h<10?"0":"")+h+":00"}
+
+/* ---------------- tooltip ---------------- */
+var tip=$("#tip");
+function showTip(e,html){tip.innerHTML=html;tip.style.display="block";var p=16,x=e.clientX+p,y=e.clientY+p,r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth-8)x=e.clientX-r.width-p;if(y+r.height>innerHeight-8)y=e.clientY-r.height-p;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hideTip(){tip.style.display="none"}
+function bindTip(node,fn){node.addEventListener("mousemove",function(e){showTip(e,fn())});node.addEventListener("mouseleave",hideTip)}
+function sw(c){return '<span class="sw" style="background:'+c+'"></span>'}
+
+/* ---------------- charts ---------------- */
+function chartFunnel(){
+  var host=$("#ch-funnel"),rows=D.filtering,W=860,rh=52,gap=27,H=rows.length*(rh+gap);
+  var s=mkSVG(host,W,H),max=rows[0][2],x0=0,x1=W-170,sx=function(v){return x0+v/max*(x1-x0)};
+  rows.forEach(function(r,i){var y=i*(rh+gap),last=i===rows.length-1,prev=i?rows[i-1][2]:r[2],rm=prev-r[2];
+    var g=E("g",{"class":"hit"},s);
+    E("text",{x:0,y:y+12,"class":"lbl"+(last?" b":""),"font-size":16},g,(i===0?"":"Step "+i+": ")+r[1]);
+    E("path",{d:hpath(x0,y+20,sx(r[2])-x0,rh-20,4),fill:last?RED:(i===0?"#8a7f76":GREY),"class":"g",style:"transition-delay:"+(i*70)+"ms"},g);
+    E("text",{x:sx(r[2])+10,y:y+33,"class":"val fade","dominant-baseline":"central"},g,(r[2]/1e6).toFixed(1)+" M"+(i?"  ("+(r[2]/max*100).toFixed(1)+"%)":""));
+    E("rect",{x:0,y:y-gap/2,width:W,height:rh+gap,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+(i?"Step "+i+": ":"")+r[1]+"</b><br>Kept "+fmtInt(r[2])+(i?"<br>Removed "+fmtInt(rm):"")+"<br><span style='opacity:.85'>"+r[3]+"</span>"});
+  });
+}
+function chartCountries(){
+  var host=$("#ch-countries"),rows=D.countries,W=600,lw=196,vw=64,rh=22,gap=9.5,H=rows.length*(rh+gap)+28;
+  var s=mkSVG(host,W,H),max=40,x0=lw,x1=W-vw,sx=function(v){return x0+v/max*(x1-x0)},yb=rows.length*(rh+gap);
+  for(var t=0;t<=40;t+=10){E("line",{x1:sx(t),x2:sx(t),y1:0,y2:yb-4,"class":"grid"},s);E("text",{x:sx(t),y:yb+16,"class":"tick","text-anchor":"middle"},s,t+"%")}
+  rows.forEach(function(r,i){var sea=!!SEA_HI[r[0]],y=i*(rh+gap);var g=E("g",{"class":"hit"},s);
+    E("text",{x:x0-10,y:y+rh/2,"class":"lbl"+(sea?" b":""),"text-anchor":"end","dominant-baseline":"central","font-size":16},g,r[1]);
+    E("path",{d:hpath(x0,y,sx(r[5])-x0,rh,4),fill:sea?RED:GREY,"class":"g",style:"transition-delay:"+(i*35)+"ms"},g);
+    E("text",{x:sx(r[5])+7,y:y+rh/2,"class":"val fade","dominant-baseline":"central","font-size":15},g,r[5].toFixed(1)+"%");
+    E("rect",{x:0,y:y-gap/2,width:W,height:rh+gap,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+r[1]+"</b> ("+r[0]+")<br>"+fmtInt(r[4])+" of "+fmtInt(r[3])+" station-days at Danger<br><b>"+r[5].toFixed(1)+"%</b>, "+r[2]+" stations"+(sea?"<br><span class='tg'>Southeast Asia</span>":"")});
+  });
+}
+var seaMode="years";
+function chartSea(){
+  var host=$("#ch-sea"),rows=D.sea,W=860,lw=150,vw=80,s,x0=lw,x1,sx,yb;
+  if(seaMode==="years"){
+    var rh=19,inner=3,gap=20,grp=rh*2+inner,H=rows.length*(grp+gap)+24;s=mkSVG(host,W,H);x1=W-vw;sx=function(v){return x0+v/35*(x1-x0)};yb=rows.length*(grp+gap);
+    for(var t=0;t<=35;t+=5){E("line",{x1:sx(t),x2:sx(t),y1:0,y2:yb-8,"class":"grid"},s);E("text",{x:sx(t),y:yb+12,"class":"tick","text-anchor":"middle"},s,t+"%")}
+    rows.forEach(function(r,i){var y=i*(grp+gap);var g=E("g",{"class":"hit"},s);
+      E("text",{x:x0-12,y:y+grp/2,"class":"lbl b","text-anchor":"end","dominant-baseline":"central"},g,r[1]);
+      E("text",{x:x0-12,y:y+grp/2+19,"class":"tick","text-anchor":"end","dominant-baseline":"central","font-size":13},g,r[2]+" stations");
+      E("path",{d:hpath(x0,y,sx(r[3])-x0,rh,4),fill:BLUE,"class":"g",style:"transition-delay:"+(i*50)+"ms"},g);
+      E("path",{d:hpath(x0,y+rh+inner,sx(r[4])-x0,rh,4),fill:RED,"class":"g",style:"transition-delay:"+(i*50+120)+"ms"},g);
+      E("text",{x:sx(r[3])+7,y:y+rh/2,"class":"val fade","dominant-baseline":"central","font-size":14.5},g,r[3].toFixed(1)+"%");
+      E("text",{x:sx(r[4])+7,y:y+rh+inner+rh/2,"class":"val fade","dominant-baseline":"central","font-size":14.5,"font-weight":800},g,r[4].toFixed(1)+"%");
+      E("rect",{x:0,y:y-gap/2,width:W,height:grp+gap,fill:"transparent"},g);
+      bindTip(g,function(){return "<b>"+r[1]+"</b> ("+r[2]+" stations)<br>"+sw(BLUE)+"2023: "+r[3].toFixed(2)+"%<br>"+sw(RED)+"2024: "+r[4].toFixed(2)+"%<br>Change: +"+(r[4]-r[3]).toFixed(2)+" points"});
+    });
+  } else {
+    var rh2=30,gap2=24,H2=rows.length*(rh2+gap2)+24,sorted=rows.slice().sort(function(a,b){return (b[4]-b[3])-(a[4]-a[3])});
+    s=mkSVG(host,W,H2);x1=W-vw-40;sx=function(v){return x0+v/10*(x1-x0)};yb=sorted.length*(rh2+gap2);
+    for(var t2=0;t2<=10;t2+=2){E("line",{x1:sx(t2),x2:sx(t2),y1:0,y2:yb-8,"class":"grid"},s);E("text",{x:sx(t2),y:yb+12,"class":"tick","text-anchor":"middle"},s,"+"+t2)}
+    sorted.forEach(function(r,i){var y=i*(rh2+gap2),d=r[4]-r[3];var g=E("g",{"class":"hit"},s);
+      E("text",{x:x0-12,y:y+rh2/2,"class":"lbl b","text-anchor":"end","dominant-baseline":"central"},g,r[1]);
+      E("path",{d:hpath(x0,y,sx(d)-x0,rh2,4),fill:RED,"class":"g",style:"transition-delay:"+(i*50)+"ms"},g);
+      E("text",{x:sx(d)+8,y:y+rh2/2,"class":"val fade","dominant-baseline":"central"},g,"+"+d.toFixed(1)+" pts");
+      E("rect",{x:0,y:y-gap2/2,width:W,height:rh2+gap2,fill:"transparent"},g);
+      bindTip(g,function(){return "<b>"+r[1]+"</b><br>"+r[3].toFixed(1)+"% in 2023, "+r[4].toFixed(1)+"% in 2024<br>+"+d.toFixed(2)+" percentage points"});
+    });
+  }
+  $("#seaLegend").style.visibility=seaMode==="years"?"visible":"hidden";
+}
+var monScope="SEA";
+var MON_SIDE={
+  SEA:'<div class="tile"><div class="n">51.8%</div><div class="t">of Southeast Asian station-days hit Danger in <b>April 2024</b>, against 30.9% in April 2023. Half the region, on an average April day.</div></div>'+
+      '<div class="tile k2"><div class="n" style="color:var(--ink)">Earlier</div><div class="t">The 2024 season started sooner: 3.6%, 7.6% and 15.7% in January to March, against 0.6%, 1.0% and 6.8% a year before.</div></div>',
+  PH:'<div class="tile"><div class="n">39.0%</div><div class="t">of Philippine station-days hit Danger in <b>June 2024</b>, higher than April (24.2%). Peak in May (44.4%), second peak in August (32.3%).</div></div>'+
+     '<div class="tile k1"><div class="t" style="margin-top:0"><b>Why it matters:</b> the school year moved back to a mid-June opening (16 June 2025). April and May are now vacation, but June and August classes still face frequent Danger days in a hot year.</div></div>'
+};
+function chartMonths(){
+  var host=$("#ch-months"),W=880,H=520,m={l:56,r:62,t:24,b:40},s=mkSVG(host,W,H);
+  var a=D.months[monScope+"_2023"],b=D.months[monScope+"_2024"],ymax=60;
+  var xs=function(i){return m.l+i*(W-m.l-m.r)/11},ys=function(v){return H-m.b-v/ymax*(H-m.t-m.b)};
+  for(var t=0;t<=ymax;t+=10){E("line",{x1:m.l,x2:W-m.r,y1:ys(t),y2:ys(t),"class":t?"grid":"axis"},s);E("text",{x:m.l-10,y:ys(t),"class":"tick","text-anchor":"end","dominant-baseline":"central"},s,t+"%")}
+  MONTHS.forEach(function(mm,i){E("text",{x:xs(i),y:H-m.b+24,"class":"tick","text-anchor":"middle"},s,mm)});
+  function line(arr,col,w,dash){var d=arr.map(function(v,i){return (i?"L":"M")+xs(i)+","+ys(v)}).join("");
+    E("path",{d:d,fill:"none",stroke:col,"stroke-width":w,"stroke-linejoin":"round","stroke-linecap":"round",pathLength:1,"class":"draw"},s);
+    arr.forEach(function(v,i){E("circle",{cx:xs(i),cy:ys(v),r:5,fill:col,stroke:"#fff","stroke-width":2,"class":"fade"},s)});}
+  line(a,BLUE,3);line(b,RED,3.5);
+  E("text",{x:xs(11)+12,y:ys(a[11])-12,"class":"val fade",fill:BLUE,"font-size":15},s,"2023");
+  E("text",{x:xs(11)+12,y:ys(b[11])+14,"class":"val fade","font-size":15},s,"2024");
+  var pk=monScope==="SEA"?3:5,pv=b[pk];
+  var ann=E("g",{"class":"fade"},s);
+  E("text",{x:xs(pk)+16,y:ys(pv)-6,"class":"val","font-size":17,"font-weight":800},ann,(monScope==="SEA"?"April":"June")+" 2024: "+pv.toFixed(1)+"%");
+  var vl=E("line",{x1:0,x2:0,y1:m.t,y2:H-m.b,stroke:"#1f1a16","stroke-width":1,"stroke-dasharray":"3 3",opacity:0},s);
+  var ov=E("rect",{x:m.l-20,y:m.t,width:W-m.l-m.r+40,height:H-m.t-m.b,fill:"transparent"},s);
+  ov.addEventListener("mousemove",function(e){var r=s.getBoundingClientRect(),k=(W/r.width),x=(e.clientX-r.left)*k,i=Math.max(0,Math.min(11,Math.round((x-m.l)/((W-m.l-m.r)/11))));
+    vl.setAttribute("x1",xs(i));vl.setAttribute("x2",xs(i));vl.setAttribute("opacity",.6);
+    showTip(e,"<b>"+MONTHS_L[i]+"</b>, "+(monScope==="SEA"?"Southeast Asia":"Philippines")+"<br>"+sw(BLUE)+"2023: "+a[i].toFixed(1)+"%<br>"+sw(RED)+"2024: "+b[i].toFixed(1)+"%")});
+  ov.addEventListener("mouseleave",function(){vl.setAttribute("opacity",0);hideTip()});
+  $("#monSide").innerHTML=MON_SIDE[monScope];
+}
+function chartHours(){
+  var host=$("#ch-hours"),W=880,H=560,m={l:64,r:18},top={a:34,b:300},bot={a:350,b:520},s=mkSVG(host,W,H);
+  var bw=(W-m.l-m.r)/24,xc=function(h){return m.l+(h+.5)*bw};
+  var yt=function(v){return top.b-(v-24)/(38-24)*(top.b-top.a)},yd=function(v){return bot.b-v/14*(bot.b-bot.a)};
+  E("rect",{x:m.l+12*bw,y:top.a-10,width:5*bw,height:bot.b-top.a+10,fill:"#fff1e8"},s);
+  E("text",{x:m.l+14.5*bw,y:top.a-16,"class":"ttl","text-anchor":"middle",fill:RED},s,"12:00 to 16:00");
+  E("rect",{x:m.l,y:yt(33),width:W-m.l-m.r,height:yt(27)-yt(33),fill:"#fee391",opacity:.28},s);
+  E("rect",{x:m.l,y:yt(38),width:W-m.l-m.r,height:yt(33)-yt(38),fill:"#fe9929",opacity:.14},s);
+  E("text",{x:W-m.r-8,y:yt(27)-8,"class":"tick","font-size":13,"text-anchor":"end"},s,"Caution 27 to 32 °C");
+  E("text",{x:W-m.r-8,y:yt(33)-8,"class":"tick","font-size":13,"text-anchor":"end"},s,"Extreme Caution 33 to 41 °C");
+  [25,30,35].forEach(function(v){E("line",{x1:m.l,x2:W-m.r,y1:yt(v),y2:yt(v),"class":"grid"},s);E("text",{x:m.l-10,y:yt(v),"class":"tick","text-anchor":"end","dominant-baseline":"central"},s,v+"°")});
+  E("text",{x:m.l,y:top.a-16,"class":"ttl"},s,"Mean heat index (°C)");
+  var d=D.hourHI.map(function(v,i){return (i?"L":"M")+xc(i)+","+yt(v)}).join("");
+  E("path",{d:d,fill:"none",stroke:RED,"stroke-width":3.5,"stroke-linejoin":"round",pathLength:1,"class":"draw"},s);
+  D.hourHI.forEach(function(v,i){E("circle",{cx:xc(i),cy:yt(v),r:4.5,fill:RED,stroke:"#fff","stroke-width":2,"class":"fade"},s)});
+  E("text",{x:m.l,y:bot.a-14,"class":"ttl"},s,"Share of station-hours at Danger (%)");
+  [0,5,10].forEach(function(v){E("line",{x1:m.l,x2:W-m.r,y1:yd(v),y2:yd(v),"class":v?"grid":"axis"},s);E("text",{x:m.l-10,y:yd(v),"class":"tick","text-anchor":"end","dominant-baseline":"central"},s,v+"%")});
+  D.hourDanger.forEach(function(v,i){E("path",{d:vpath(xc(i)-bw*.36,yd(0),bw*.72,yd(0)-yd(v),4),fill:(i>=12&&i<=16)?RED:"#e08a7f","class":"gv",style:"transition-delay:"+(i*25)+"ms"},s)});
+  for(var h=0;h<24;h+=3)E("text",{x:xc(h),y:bot.b+24,"class":"tick","text-anchor":"middle"},s,hh(h));
+  var vl=E("line",{x1:0,x2:0,y1:top.a,y2:bot.b,stroke:"#1f1a16","stroke-width":1,"stroke-dasharray":"3 3",opacity:0},s);
+  var ov=E("rect",{x:m.l,y:top.a,width:W-m.l-m.r,height:bot.b-top.a,fill:"transparent"},s);
+  ov.addEventListener("mousemove",function(e){var r=s.getBoundingClientRect(),x=(e.clientX-r.left)*(W/r.width),i=Math.max(0,Math.min(23,Math.floor((x-m.l)/bw)));
+    vl.setAttribute("x1",xc(i));vl.setAttribute("x2",xc(i));vl.setAttribute("opacity",.6);
+    var hi=D.hourHI[i];showTip(e,"<b>"+hh(i)+" local solar time</b><br>Mean heat index "+hi.toFixed(1)+" °C ("+CATNAME[catOf(hi)]+")<br>"+D.hourDanger[i].toFixed(1)+"% of station-hours at Danger")});
+  ov.addEventListener("mouseleave",function(){vl.setAttribute("opacity",0);hideTip()});
+}
+var alertBy={};D.alerts.forEach(function(r){alertBy[r[0]]=r});
+var citySel=0;
+function cityCard(i,user){var r=D.cities[i],a=alertBy[r[0]];citySel=i;
+  var h='<span class="tag">#'+(i+1)+' in 2024 &middot; '+(CTRY[r[2]]||r[2])+'</span><h3 style="font-size:28px">'+r[1]+'</h3>'+
+    '<div style="font-size:58px;font-weight:900;color:var(--accent);letter-spacing:-.02em;line-height:1.1" class="num">'+r[4]+'<span style="font-size:24px;color:var(--muted);font-weight:700"> of '+r[3]+' days</span></div>'+
+    '<p>at Danger level in 2024, '+(r[4]/r[3]*100).toFixed(1)+'% of observed days.</p>';
+  if(a){h+='<p style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><b>Day-ahead alerts:</b> caught '+a[5]+' of '+a[3]+' scored Danger days ('+Math.round(a[5]/a[3]*100)+'%), and '+Math.round(a[5]/a[4]*100)+'% of its '+a[4]+' alerts were right.</p>'}
+  $("#cityCard").innerHTML=h;
+  $$("#ch-cities g.crow").forEach(function(g,j){g.classList.toggle("dim",!!user&&j!==i)});
+}
+function chartCities(){
+  var host=$("#ch-cities"),rows=D.cities,W=880,lw=230,vw=96,rh=23,gap=9.5,H=rows.length*(rh+gap)+26;
+  var s=mkSVG(host,W,H),max=360,x0=lw,x1=W-vw,sx=function(v){return x0+v/max*(x1-x0)},yb=rows.length*(rh+gap);
+  for(var t=0;t<=350;t+=50){E("line",{x1:sx(t),x2:sx(t),y1:0,y2:yb-4,"class":"grid"},s);E("text",{x:sx(t),y:yb+16,"class":"tick","text-anchor":"middle"},s,t)}
+  rows.forEach(function(r,i){var y=i*(rh+gap);var g=E("g",{"class":"hit clickable crow"},s);
+    E("text",{x:x0-10,y:y+rh/2,"class":"lbl","text-anchor":"end","dominant-baseline":"central","font-size":16},g,(i+1)+". "+r[1]);
+    E("path",{d:hpath(x0,y,sx(r[3])-x0,rh,4),fill:TRACK,"class":"g",style:"transition-delay:"+(i*30)+"ms"},g);
+    E("path",{d:hpath(x0,y,sx(r[4])-x0,rh,4),fill:CCOL[r[2]],"class":"g",style:"transition-delay:"+(i*30+150)+"ms"},g);
+    E("text",{x:sx(r[3])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central","font-size":15},g,r[4]+" / "+r[3]);
+    E("rect",{x:0,y:y-gap/2,width:W,height:rh+gap,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+r[1]+"</b>, "+(CTRY[r[2]]||r[2])+"<br>"+r[4]+" Danger days of "+r[3]+" observed ("+(r[4]/r[3]*100).toFixed(1)+"%)"});
+    g.addEventListener("click",function(){cityCard(i,true)});
+  });
+  cityCard(citySel);
+}
+var mCut="tuned",mScope="Southeast Asia";
+var MODEL_SAY={
+  "default|All stations":'<span class="tag">At the default cutoff (0.5)</span><h3>The models over-alert</h3><p>They catch about <b>98%</b> of Danger days, but only <b>28% to 33%</b> of their alerts are right. F1 of 0.43 to 0.49 is below the baseline. The class weights push probabilities up, so 0.5 is too low.</p>',
+  "tuned|All stations":'<span class="tag">Tuned cutoff (0.95), all stations</span><h3>Tuning on 2023 fixes it</h3><p>All three models picked 0.95 on held-out 2023 data. On 2024, GBT reaches <b>F1 0.698</b> (precision 0.687, recall 0.709) against 0.680 for the baseline. Validation F1 (0.667 to 0.681) was close, so the cutoff carries over to an unseen year.</p>',
+  "tuned|Southeast Asia":'<span class="tag">Tuned cutoff (0.95), Southeast Asia</span><h3>Best: Gradient-Boosted Trees, F1 0.703</h3><p>Precision <b>0.685</b>, recall <b>0.721</b>, against 0.680 for the baseline. Random Forest catches <b>74.1%</b> of Danger days vs 68.0% for the baseline. The gain is modest but real, and the cutoff can be moved.</p>'
+};
+function chartModel(){
+  var host=$("#ch-model"),W=880,H=438,m={l:52,r:16,t:30,b:78},s=mkSVG(host,W,H);
+  var rows=D.models.filter(function(r){return r[0]===mCut&&r[1]===mScope});
+  var gw=(W-m.l-m.r)/4,bw=50,bg=8,ys=function(v){return H-m.b-v*(H-m.t-m.b)};
+  [0,.25,.5,.75,1].forEach(function(v){E("line",{x1:m.l,x2:W-m.r,y1:ys(v),y2:ys(v),"class":v?"grid":"axis"},s);E("text",{x:m.l-10,y:ys(v),"class":"tick","text-anchor":"end","dominant-baseline":"central"},s,v.toFixed(2))});
+  var cols=[BLUE,AQUA,ORANGE],names=["Precision","Recall","F1"];
+  rows.forEach(function(r,gi){var cx=m.l+gw*gi+gw/2,x0=cx-(3*bw+2*bg)/2;var g=E("g",{"class":"hit"},s);
+    [r[4],r[5],r[6]].forEach(function(v,k){var x=x0+k*(bw+bg);
+      E("path",{d:vpath(x,ys(0),bw,ys(0)-ys(v),4),fill:cols[k],"class":"gv",style:"transition-delay:"+(gi*90+k*40)+"ms"},g);
+      E("text",{x:x+bw/2,y:ys(v)-8,"class":"val fade","text-anchor":"middle","font-size":k===2?16:14,"font-weight":k===2?800:600},g,v.toFixed(2));});
+    var nm=r[2]==="Baseline"?["Baseline","tomorrow = today"]:r[2]==="Gradient-Boosted Trees"?["Gradient-","Boosted Trees"]:r[2].split(" ");
+    E("text",{x:cx,y:H-m.b+24,"class":"lbl b","text-anchor":"middle","font-size":16},g,nm[0]);
+    E("text",{x:cx,y:H-m.b+44,"class":"lbl"+(r[2]==="Baseline"?"":" b"),"text-anchor":"middle","font-size":r[2]==="Baseline"?14:16},g,nm[1]);
+    E("text",{x:cx,y:H-m.b+66,"class":"tick","text-anchor":"middle","font-size":13.5},g,r[3]?"AUC "+r[3].toFixed(3):"no score");
+    E("rect",{x:cx-gw/2,y:m.t,width:gw,height:H-m.t-m.b,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+r[2]+"</b><br>"+names.map(function(n,k){return sw(cols[k])+n+": "+[r[4],r[5],r[6]][k].toFixed(3)}).join("<br>")+(r[3]?"<br>AUC: "+r[3].toFixed(3):"")});
+  });
+  E("line",{x1:m.l,x2:W-m.r,y1:ys(.68),y2:ys(.68),stroke:"#1f1a16","stroke-width":1.5,"stroke-dasharray":"6 5",opacity:.7},s);
+    $("#modelSay").innerHTML=MODEL_SAY[mCut+"|"+mScope];
+  var sb=$$("#scopeSeg button");sb[1].disabled=(mCut==="default");sb[1].title=mCut==="default"?"Not computed at the default cutoff":"";
+}
+function chartFeat(){
+  var host=$("#ch-feat"),rows=D.features,W=860,lw=280,vw=70,rh=25,gap=10.5,H=rows.length*(rh+gap)+28;
+  var s=mkSVG(host,W,H),max=.9,x0=lw,x1=W-vw,sx=function(v){return x0+v/max*(x1-x0)},yb=rows.length*(rh+gap);
+  [0,.2,.4,.6,.8].forEach(function(t){E("line",{x1:sx(t),x2:sx(t),y1:0,y2:yb-4,"class":"grid"},s);E("text",{x:sx(t),y:yb+16,"class":"tick","text-anchor":"middle"},s,Math.round(t*100)+"%")});
+  rows.forEach(function(r,i){var y=i*(rh+gap),top=i===0,tmp=r[0]==="max_temp";var g=E("g",{"class":"hit"},s);
+    E("text",{x:x0-10,y:y+rh/2,"class":"lbl"+(top||tmp?" b":""),"text-anchor":"end","dominant-baseline":"central","font-size":16},g,r[1]);
+    E("path",{d:hpath(x0,y,Math.max(2,sx(r[2])-x0),rh,4),fill:top?RED:(tmp?ORANGE:GREY),"class":"g",style:"transition-delay:"+(i*40)+"ms"},g);
+    E("text",{x:sx(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central","font-size":15},g,(r[2]*100).toFixed(1)+"%");
+    E("rect",{x:0,y:y-gap/2,width:W,height:rh+gap,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+r[1]+"</b><br>Feature <code>"+r[0]+"</code><br>Importance "+(r[2]*100).toFixed(1)+"%"});
+  });
+}
+function chartAlerts(){
+  var host=$("#ch-alerts"),rows=D.alerts,W=900,lw=220,vw=118,rh=23,gap=9.5,H=rows.length*(rh+gap)+26;
+  var s=mkSVG(host,W,H),max=280,x0=lw,x1=W-vw,sx=function(v){return x0+v/max*(x1-x0)},yb=rows.length*(rh+gap);
+  var defs=E("defs",{},s),pat=E("pattern",{id:"hatch",width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
+  E("rect",{width:6,height:6,fill:"#ece5de"},pat);E("rect",{width:3,height:6,fill:"#bdb3a9"},pat);
+  for(var t=0;t<=280;t+=40){E("line",{x1:sx(t),x2:sx(t),y1:0,y2:yb-4,"class":"grid"},s);E("text",{x:sx(t),y:yb+16,"class":"tick","text-anchor":"middle"},s,t)}
+  rows.forEach(function(r,i){var y=i*(rh+gap),caught=r[5],missed=r[3]-r[5],fa=r[4]-r[5];var g=E("g",{"class":"hit"},s);
+    E("text",{x:x0-10,y:y+rh/2,"class":"lbl","text-anchor":"end","dominant-baseline":"central","font-size":16},g,r[1]+" ("+r[2]+")");
+    var a=sx(caught)-x0,b=sx(caught+missed)-sx(caught),c=sx(caught+missed+fa)-sx(caught+missed);
+    E("rect",{x:x0,y:y,width:a-1,height:rh,fill:BLUE,"class":"g",style:"transition-delay:"+(i*30)+"ms"},g);
+    E("rect",{x:x0+a+1,y:y,width:Math.max(0,b-2),height:rh,fill:ORANGE,"class":"g",style:"transition-delay:"+(i*30+120)+"ms"},g);
+    E("path",{d:hpath(x0+a+b+1,y,Math.max(1,c-1),rh,4),fill:"url(#hatch)","class":"g",style:"transition-delay:"+(i*30+220)+"ms"},g);
+    E("text",{x:sx(caught+missed+fa)+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central","font-size":15},g,Math.round(caught/r[3]*100)+"% caught");
+    E("rect",{x:0,y:y-gap/2,width:W,height:rh+gap,fill:"transparent"},g);
+    bindTip(g,function(){return "<b>"+r[1]+"</b>, "+(CTRY[r[2]]||r[2])+"<br>"+sw(BLUE)+"Caught: "+caught+"<br>"+sw(ORANGE)+"Missed: "+missed+"<br>"+sw("#bdb3a9")+"False alarms: "+fa+"<br>Danger days caught: "+Math.round(caught/r[3]*100)+"%<br>Alerts that were right: "+Math.round(caught/r[4]*100)+"%"});
+  });
+}
+var RAMP=["#fff5eb","#fdd0a2","#fdae6b","#fd8d3c","#e6550d","#a63603"];
+function ramp(v,max){var t=Math.max(0,Math.min(1,v/max))*(RAMP.length-1),i=Math.floor(t),f=t-i;if(i>=RAMP.length-1)return RAMP[RAMP.length-1];
+  function h2r(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
+  var a=h2r(RAMP[i]),b=h2r(RAMP[i+1]);return "rgb("+a.map(function(x,k){return Math.round(x+(b[k]-x)*f)}).join(",")+")"}
+function chartCal(){
+  var host=$("#ch-cal"),W=900,H=290,lw=180,cw=(W-lw)/12,ch=50,s=mkSVG(host,W,H);
+  var rows=[["Southeast Asia 2023",D.months.SEA_2023],["Southeast Asia 2024",D.months.SEA_2024],["Philippines 2023",D.months.PH_2023],["Philippines 2024",D.months.PH_2024]];
+  MONTHS.forEach(function(mm,i){E("text",{x:lw+i*cw+cw/2,y:16,"class":"tick","text-anchor":"middle"},s,mm)});
+  rows.forEach(function(r,j){var y=28+j*(ch+6)+(j>=2?10:0);
+    E("text",{x:lw-12,y:y+ch/2,"class":"lbl"+(j%2?" b":""),"text-anchor":"end","dominant-baseline":"central","font-size":16},s,r[0]);
+    r[1].forEach(function(v,i){var g=E("g",{"class":"hit"},s);
+      E("rect",{x:lw+i*cw+1.5,y:y,width:cw-3,height:ch,rx:5,fill:ramp(v,55),"class":"fade",style:"transition-delay:"+(i*30+j*80)+"ms"},g);
+      E("text",{x:lw+i*cw+cw/2,y:y+ch/2,"text-anchor":"middle","dominant-baseline":"central","font-size":14.5,"font-weight":700,fill:v>30?"#fff":"#3b332d","class":"fade num"},g,v<1?"<1":Math.round(v));
+      bindTip(g,function(){return "<b>"+MONTHS_L[i]+"</b>, "+r[0]+"<br>"+v.toFixed(1)+"% of station-days at Danger"});
+    });
+  });
+}
+function chartClock(){
+  var host=$("#ch-clock"),W=320,H=290,cx=W/2,cy=H/2+2,R=128,r0=80,s=mkSVG(host,W,H);
+  function pt(a,rad){return [cx+rad*Math.sin(a),cy-rad*Math.cos(a)]}
+  for(var h=0;h<24;h++){(function(h){var a0=h/24*2*Math.PI+0.012,a1=(h+1)/24*2*Math.PI-0.012,p1=pt(a0,R),p2=pt(a1,R),p3=pt(a1,r0),p4=pt(a0,r0),v=D.hourDanger[h];
+    var g=E("g",{"class":"hit"},s);
+    E("path",{d:"M"+p1+"A"+R+","+R+" 0 0 1 "+p2+"L"+p3+"A"+r0+","+r0+" 0 0 0 "+p4+"Z",fill:ramp(v,13),stroke:(h>=12&&h<=16)?"#1f1a16":"#fff","stroke-width":(h>=12&&h<=16)?1.5:1,"class":"fade",style:"transition-delay:"+(h*25)+"ms"},g);
+    bindTip(g,function(){return "<b>"+hh(h)+"</b><br>"+v.toFixed(1)+"% of hours at Danger<br>Mean heat index "+D.hourHI[h].toFixed(1)+" °C"});})(h)}
+  [[0,"00"],[6,"06"],[12,"12"],[18,"18"]].forEach(function(q){var p=pt(q[0]/24*2*Math.PI,R+14);E("text",{x:p[0],y:p[1],"text-anchor":"middle","dominant-baseline":"central","class":"tick","font-weight":700},s,q[1])});
+  E("text",{x:cx,y:cy-16,"text-anchor":"middle","class":"tick","font-size":13.5},s,"Peak hours");
+  E("text",{x:cx,y:cy+4,"text-anchor":"middle","class":"val","font-size":19,"font-weight":850},s,"12:00 to");
+  E("text",{x:cx,y:cy+26,"text-anchor":"middle","class":"val","font-size":19,"font-weight":850},s,"16:00");
+}
+/* calculator */
+function heatIndex(tC,rh){var t=tC*9/5+32,simple=0.5*(t+61+(t-68)*1.2+rh*0.094),hi;
+  if((simple+t)/2<80)hi=simple;else hi=-42.379+2.04901523*t+10.14333127*rh-0.22475541*t*rh-0.00683783*t*t-0.05481717*rh*rh+0.00122874*t*t*rh+0.00085282*t*rh*rh-0.00000199*t*t*rh*rh;
+  return (hi-32)*5/9}
+var shownHI=42.2,hiAnim=null;
+function updCalc(animate){var t=+$("#tIn").value,h=+$("#hIn").value,hi=heatIndex(t,h),c=catOf(hi);
+  $("#tOut").textContent=t.toFixed(t%1?1:0)+" °C";$("#hOut").textContent=h+"%";
+  var box=$("#hiBox");box.style.background=CAT[c];box.style.color=c>=3?"#fff":"#1f1a16";
+  $("#hiCat").textContent=CATNAME[c];
+  var diff=hi-t;$("#hiEff").textContent=CATEFF[c]+" "+(diff>=0.5?"It feels "+diff.toFixed(1)+" °C hotter than the thermometer says.":"");
+  $("#hiMk").style.left=(Math.max(0,Math.min(1,(hi-20)/40))*100)+"%";$("#hiMk").style.background=c>=3?"#fff":"#1f1a16";
+  if(hiAnim)cancelAnimationFrame(hiAnim);var from=shownHI,st=performance.now(),dur=animate?450:0;
+  (function step(now){var k=dur?Math.min(1,(now-st)/dur):1,v=from+(hi-from)*(1-Math.pow(1-k,3));shownHI=v;$("#hiNum").innerHTML=v.toFixed(1)+"<small>°C</small>";if(k<1)hiAnim=requestAnimationFrame(step)})(st);
+}
+$("#tIn").addEventListener("input",function(){updCalc(false)});$("#hIn").addEventListener("input",function(){updCalc(false)});
+$$("#tIn,#hIn").forEach(function(i){i.addEventListener("pointerup",function(){i.blur()})});
+$$(".presets button").forEach(function(b){b.addEventListener("click",function(){$("#tIn").value=b.dataset.t;$("#hIn").value=b.dataset.h;updCalc(true)})});
+
+/* decode */
+$$(".decode .f").forEach(function(f){f.addEventListener("mouseenter",function(){$("#decodeOut").innerHTML=f.dataset.d});});
+
+/* pipeline */
+var PIPE=[
+ {id:"1",k:"s3",nm:"Read from S3",q:"96.9 GiB CSV",c:0,r:1,what:"spark.read.csv on both year folders of NOAA's public bucket: 26,779 files read in place, in parallel, with no download to a laptop.",bd:"Cloud object storage and the AWS Registry of Open Data; schema-on-read.",kn:"26,779",ku:"files"},
+ {id:"2",k:"sp",nm:"Parse once, save Parquet",q:"about 67 min, once",c:1,r:1,what:"Split coded fields like +0286,1 into value and quality code. Spark 4 runs in ANSI mode, so try_cast and try_to_timestamp return null instead of stopping the job. Keep 9 columns, write Parquet partitioned by year.",bd:"Columnar storage, partitioning, lazy evaluation; robust parsing under ANSI mode.",kn:"67",ku:"minutes, done once"},
+ {id:"3",k:"sp",nm:"Explore and filter",q:"134.0 M station-hours",c:2,r:1,what:"Profile missing values by report type, then apply 6 filtering rules. All counts come from one job with conditional sums.",bd:"DataFrame API, single-pass aggregation, data quality before modeling.",kn:"51.4%",ku:"of raw reports kept"},
+ {id:"4",k:"sp",nm:"Heat index",q:"every station-hour",c:3,r:1,what:"Shift UTC to local solar time from longitude, get humidity from dew point (Magnus), apply the NWS Rothfusz formula PAGASA uses. Pure column expressions, no Python UDF, so it runs inside the JVM on every executor.",bd:"Column expressions over 134 M rows; when, exp, and arithmetic on columns.",kn:"134.0 M",ku:"heat-index values"},
+ {id:"5",k:"sp",nm:"Daily station table",q:"6.4 M station-days",c:4,r:1,what:"Keep each station-day's maximum heat index if it has at least 8 readings, one between 12:00 and 16:00. Add lags, 7-day means and tomorrow's label with window functions.",bd:"groupBy and agg at scale; Window.partitionBy with lag, lead and rangeBetween.",kn:"6,434,078",ku:"station-days from 10,688 stations"},
+ {id:"6a",k:"an",nm:"Descriptive analytics",q:"country, month, hour, city",c:5,r:0,what:"Danger share by country, year, month, local hour and station. Small summaries pulled out with Spark SQL temp views for plotting.",bd:"Spark SQL, conditional aggregation, pivot.",kn:"373",ku:"Southeast Asian stations in the daily table"},
+ {id:"6b",k:"an",nm:"MLlib prediction",q:"LR, RF, GBT vs baseline",c:5,r:2,what:"Pipeline of VectorAssembler, StandardScaler and a classifier with class weights. Train on 2023, tune the cutoff on held-out 2023, test once on 2024.",bd:"Spark MLlib Pipelines, weighted training, precision, recall and F1.",kn:"2.0",ku:"minutes to train and test GBT on 3.0 M rows"},
+ {id:"7",k:"out",nm:"Outputs",q:"calendar, rankings, alerts",c:6,r:1,what:"Risk calendar by month, safe and unsafe hours, city rankings, and day-ahead alerts per city.",bd:"Results back to S3 as small CSV tables for the report.",kn:"F1 0.70",ku:"day-ahead alerts in Southeast Asia"}
+];
+var pipeSel=0,walkT=null;
+function buildPipe(){var host=$("#pipe"),W=1424,colW=W/7,nw=180,nh=120,rowY=[4,104,204];
+  var svg=E("svg",{viewBox:"0 0 "+W+" 330",width:W,height:330},null);host.appendChild(svg);
+  var defs=E("defs",{},svg),mk=E("marker",{id:"ar",viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"},defs);E("path",{d:"M0,0L10,5L0,10Z",fill:"#bfb3a8"},mk);
+  function pos(p){return {x:p.c*colW+(colW-nw)/2,y:rowY[p.r]}}
+  function link(a,b){var A=pos(a),B=pos(b),x1=A.x+nw,y1=A.y+nh/2,x2=B.x-4,y2=B.y+nh/2,mx=(x1+x2)/2;
+    E("path",{d:"M"+x1+","+y1+"C"+mx+","+y1+" "+mx+","+y2+" "+x2+","+y2,fill:"none",stroke:"#cfc3b8","stroke-width":2.5,"marker-end":"url(#ar)"},svg)}
+  for(var i=0;i<4;i++)link(PIPE[i],PIPE[i+1]);link(PIPE[4],PIPE[5]);link(PIPE[4],PIPE[6]);link(PIPE[5],PIPE[7]);link(PIPE[6],PIPE[7]);
+  PIPE.forEach(function(p,i){var P=pos(p),d=document.createElement("div");d.className="node k-"+p.k;d.style.left=P.x+"px";d.style.top=P.y+"px";
+    d.innerHTML='<div class="s">Step '+p.id+'</div><div class="nm">'+p.nm+'</div><div class="q">'+p.q+'</div>';
+    d.addEventListener("click",function(){stopWalk();selPipe(i)});host.appendChild(d)});
+  selPipe(0);
+}
+function selPipe(i){pipeSel=i;$$("#pipe .node").forEach(function(n,j){n.classList.toggle("on",j===i)});var p=PIPE[i];
+  $("#pdetail").innerHTML='<div class="card"><span class="tag">Step '+p.id+': what happens</span><p>'+p.what+'</p></div>'+
+    '<div class="card"><span class="tag">BDCC idea</span><p>'+p.bd+'</p></div>'+
+    '<div class="card"><span class="tag">Key number</span><div class="kn">'+p.kn+'</div><p style="font-size:17px">'+p.ku+'</p></div>'}
+function stopWalk(){if(walkT){clearInterval(walkT);walkT=null;$("#walkBtn").textContent="Walk through"}}
+$("#walkBtn").addEventListener("click",function(){if(walkT){stopWalk();return}var i=0;selPipe(0);$("#walkBtn").textContent="Stop";
+  walkT=setInterval(function(){i++;if(i>=PIPE.length){stopWalk();return}selPipe(i)},3200)});
+
+/* BDCC tiles */
+var BDCC=[
+ ["Cloud storage","S3 and the Registry of Open Data","We read NOAA's public bucket in place. 26,779 files, 96.9 GiB, never downloaded to a laptop.","96.9 GiB"],
+ ["Elastic compute","Amazon EMR","1 primary + 3 core m5.xlarge, 16 GiB each (the course limit). Pay while it runs, terminate when done.","12 worker cores"],
+ ["Distributed DataFrames","Spark DataFrame API","260.8 million rows parsed in parallel. Column expressions only, no Python UDFs, so work stays in the JVM.","260.8 M rows"],
+ ["Columnar storage","Parquet, partitioned by year","Read the CSV once, then every step reads compact Parquet and can skip a whole year. Saves about an hour per rerun.","67 min, once"],
+ ["Robust parsing","Spark 4 ANSI mode and try_ functions","One bad value in 260 M rows would stop the job. try_cast returns null, and we count what we drop.","1 bad report found"],
+ ["Spark SQL","Temp views and %%sql","Exploration summaries pulled out with SQL, and the two headline tables recomputed in SQL as an independent cross-check.","2 ways, same answer"],
+ ["Window functions","lag, lead, rangeBetween","Per-station yesterday, two days back, 7-day means and tomorrow's label, without leaking the future into features.","13 features"],
+ ["Spark MLlib","Pipelines and class weights","LR, RF and GBT on 3.0 M training days. Weights for a 2.26% minority class; judged on F1, not accuracy.","F1 0.70"]
+];
+function buildFlips(host,items,front){host.innerHTML="";items.forEach(function(it,i){var d=document.createElement("div");d.className="flip";
+  d.innerHTML='<div class="inner"><div class="face front">'+front(it,i)+'<div class="hint">Click to flip</div></div><div class="face back">'+it.back+'</div></div>';
+  d.addEventListener("click",function(){d.classList.toggle("on")});host.appendChild(d)})}
+buildFlips($("#bdccGrid"),BDCC.map(function(b){return {t:b[0],s:b[1],kv:b[3],back:'<div class="h">'+b[0]+'</div><p>'+b[2]+'</p><div class="kv">'+b[3]+'</div>'}}),
+  function(it,i){return '<div class="ix">'+String(i+1).padStart(2,"0")+'</div><div class="h">'+it.t+'</div><div class="sub2">'+it.s+'</div><div class="tease">'+it.kv+'</div>'});
+var DEC=[
+ ["Global data or Southeast Asia only?","Global","458 Southeast Asian stations alone are a small fraction of 97 GiB. The world gives more Danger-day examples and a baseline to compare against."],
+ ["Alert at 33, 39.4 or 42 °C?","42 °C (PAGASA Danger)","It is what schools and employers already act on. 33 °C covers over 80% of days; 39.4 °C is a U.S. scale."],
+ ["Hourly stations only, or 3-hourly too?","At least 8 readings, one at 12:00 to 16:00","Keeps the 3-hourly SYNOP stations common in Southeast Asia, while still catching the afternoon peak."],
+ ["Random split or split by time?","Train 2023, test 2024","A random split puts days from the same heat wave in both sets and inflates the score."],
+ ["Undersample or weight?","Class weights (22.1 vs 0.51)","Undersampling would throw away more than 95% of training days. Weights keep every row."],
+ ["Default cutoff or tuned?","Tuned on held-out 2023","0.5 gave one right alert in three. Tuning on 2024 would leak the test year."],
+ ["Re-read the CSV or save Parquet?","Parquet, once","Parsing text is the slowest step. Parquet saves about an hour of cluster time per rerun."],
+ ["Turn ANSI mode off or use try_?","try_ functions","Turning ANSI off hides real errors everywhere. try_ limits the leniency to parsing."],
+ ["Civil time zones or solar time?","Solar time from longitude","Heat follows the sun, and no time-zone lookup per station is needed."],
+ ["Heat index or wet-bulb globe temperature?","Heat index","It is the formula PAGASA uses. WBGT needs solar radiation and wind data ISD lacks for most stations."]
+];
+buildFlips($("#decGrid"),DEC.map(function(d){return {q:d[0],back:'<div class="h">We chose</div><p style="font-size:21px;font-weight:800;color:#ffd0b0;margin-top:4px">'+d[1]+'</p><p>'+d[2]+'</p>'}}),
+  function(it,i){return '<div class="wm">?</div><div class="ix">Choice '+(i+1)+'</div><div class="h" style="font-size:22px;position:relative">'+it.q+'</div>'});
+
+/* process timeline */
+var TL=[
+ ["Pick the problem","Heat",'Heat was our first pick. The April 2024 class suspensions were fresh, the impact is public, and NOAA publishes the data openly. It also gave us a clear decision to support: what to do the day before.'],
+ ["Size the data","Before the proposal",'We checked NOAA ISD on the AWS Registry of Open Data: two full years worldwide are 26,779 files and 96.9 GiB, above the 50 GB minimum, and every report has temperature and dew point.'],
+ ["Proposal","28 Nov",'One page: problem, data with the S3 listing, a descriptive plan, and a predictive plan with a persistence baseline. Accepted with full marks.'],
+ ["Ingest once","EMR",'We read all CSV on EMR, parsed the coded fields with try_ functions, and saved Parquet by year. About 67 minutes, run once.'],
+ ["Explore, then filter","Data quality",'Missing values followed the report type, so we filtered by cause instead of blindly dropping nulls. 51.38% of reports survived as station-hours.'],
+ ["Model, then fix","Turning point",'The first models caught 98% of Danger days, but only one alert in three was right. We traced it to the class weights and tuned the cutoff on held-out 2023 only.'],
+ ["Check and write","Report",'We recomputed the key tables in Spark SQL, tested other thresholds and a stricter daily rule, and wrote the report with every choice justified.']
+];
+function buildTL(){var h=$("#tl");TL.forEach(function(t,i){var d=document.createElement("div");d.className="step";d.innerHTML='<div class="dot">'+(i+1)+'</div><div class="st">'+t[0]+'</div><div class="dt">'+t[1]+'</div>';
+  d.addEventListener("click",function(){selTL(i)});h.appendChild(d)});selTL(0)}
+function selTL(i){$$("#tl .step").forEach(function(s,j){s.classList.toggle("on",j===i)});$("#tlCard").innerHTML='<span class="tag">Step '+(i+1)+' &middot; '+TL[i][1]+'</span><h3 style="font-size:26px">'+TL[i][0]+'</h3><p>'+TL[i][2]+'</p>'}
+
+/* tables */
+function tableHTML(cols,rows,opt){opt=opt||{};var h='<table class="t"><thead><tr>'+cols.map(function(c){return '<th'+(c.r?' class="r"':'')+'>'+c.h+'</th>'}).join("")+'</tr></thead><tbody>';
+  rows.forEach(function(r,i){h+='<tr'+(opt.hi&&opt.hi(r,i)?' class="hi"':'')+'>'+cols.map(function(c,k){var v=c.f?c.f(r):r[k];return '<td'+(c.r?' class="r"':'')+'>'+(v===null||v===undefined?"-":v)+'</td>'}).join("")+'</tr>'});return h+'</tbody></table>'}
+var TABLES={
+ countries:function(){return {t:"Top 15 countries by share of Danger-level station-days, 2023 and 2024 (at least 3 stations; FIPS codes)",h:tableHTML([{h:"Code",f:function(r){return r[0]}},{h:"Country",f:function(r){return r[1]}},{h:"Stations",r:1,f:function(r){return r[2]}},{h:"Station-days",r:1,f:function(r){return fmtInt(r[3])}},{h:"Danger days",r:1,f:function(r){return fmtInt(r[4])}},{h:"% Danger",r:1,f:function(r){return r[5].toFixed(2)}}],D.countries,{hi:function(r){return SEA_HI[r[0]]}})}},
+ sea:function(){return {t:"Share of station-days at Danger by Southeast Asian country, 2023 and 2024",h:tableHTML([{h:"Country",f:function(r){return r[1]}},{h:"Stations",r:1,f:function(r){return r[2]}},{h:"2023 %",r:1,f:function(r){return r[3].toFixed(2)}},{h:"2024 %",r:1,f:function(r){return r[4].toFixed(2)}},{h:"Change, pts",r:1,f:function(r){var d=r[4]-r[3];return (d>=0?"+":"")+d.toFixed(2)}}],D.seaAll,{})}},
+ months:function(){return {t:"Share of station-days at Danger by month (%)",h:tableHTML([{h:"Month",f:function(r){return MONTHS_L[r]}},{h:"SEA 2023",r:1,f:function(r){return D.months.SEA_2023[r].toFixed(1)}},{h:"SEA 2024",r:1,f:function(r){return D.months.SEA_2024[r].toFixed(1)}},{h:"PH 2023",r:1,f:function(r){return D.months.PH_2023[r].toFixed(1)}},{h:"PH 2024",r:1,f:function(r){return D.months.PH_2024[r].toFixed(1)}}],[0,1,2,3,4,5,6,7,8,9,10,11],{})}},
+ hours:function(){return {t:"Mean heat index and share of station-hours at Danger by local solar hour, Southeast Asia",h:tableHTML([{h:"Hour",f:function(r){return hh(r)}},{h:"Mean heat index (°C)",r:1,f:function(r){return D.hourHI[r].toFixed(1)}},{h:"% hours at Danger",r:1,f:function(r){return D.hourDanger[r].toFixed(1)}}],Array.from({length:24},function(_,i){return i}),{hi:function(r){return r>=12&&r<=16}})}},
+ cities:function(){return {t:"Southeast Asian stations with the most Danger days in 2024 (at least 300 valid days)",h:tableHTML([{h:"#",f:function(r){return D.cities.indexOf(r)+1}},{h:"Station",f:function(r){return r[1]}},{h:"Country",f:function(r){return r[2]}},{h:"Days observed",r:1,f:function(r){return r[3]}},{h:"Danger days",r:1,f:function(r){return r[4]}},{h:"% Danger",r:1,f:function(r){return (r[4]/r[3]*100).toFixed(1)}}],D.cities,{})}},
+ models:function(){return {t:"Classifier results on the 2024 test year",h:tableHTML([{h:"Cutoff",f:function(r){return r[0]==="default"?"0.5":"0.95 (tuned)"}},{h:"Stations",f:function(r){return r[1]}},{h:"Model",f:function(r){return r[2]==="Baseline"?"Baseline: tomorrow = today":r[2]}},{h:"AUC",r:1,f:function(r){return r[3]?r[3].toFixed(3):"-"}},{h:"Precision",r:1,f:function(r){return r[4].toFixed(3)}},{h:"Recall",r:1,f:function(r){return r[5].toFixed(3)}},{h:"F1",r:1,f:function(r){return r[6].toFixed(3)}}],D.models,{hi:function(r){return r[2]==="Gradient-Boosted Trees"&&r[0]==="tuned"}})}},
+ features:function(){return {t:"Feature importance, tuned Gradient-Boosted Trees",h:tableHTML([{h:"Feature",f:function(r){return "<code>"+r[0]+"</code>"}},{h:"Meaning",f:function(r){return r[1]}},{h:"Importance",r:1,f:function(r){return r[2].toFixed(3)}}],D.features,{})}},
+ alerts:function(){return {t:"Day-ahead alerts in 2024 per station (tuned GBT, cutoff 0.95)",h:tableHTML([{h:"Station",f:function(r){return r[1]+" ("+r[2]+")"}},{h:"Danger days scored",r:1,f:function(r){return r[3]}},{h:"Alerts",r:1,f:function(r){return r[4]}},{h:"Caught",r:1,f:function(r){return r[5]}},{h:"Missed",r:1,f:function(r){return r[3]-r[5]}},{h:"False alarms",r:1,f:function(r){return r[4]-r[5]}},{h:"% caught",r:1,f:function(r){return Math.round(r[5]/r[3]*100)}},{h:"% alerts right",r:1,f:function(r){return Math.round(r[5]/r[4]*100)}}],D.alerts,{})}}
+};
+TABLES.filtering=function(){return {t:"Reports kept after each filtering step",h:tableHTML([{h:"Step",f:function(r){return r[0]}},{h:"Rule",f:function(r){return r[1]}},{h:"Kept",r:1,f:function(r){return fmtInt(r[2])}},{h:"Removed",r:1,f:function(r){return r[0]?fmtInt(D.filtering[r[0]-1][2]-r[2]):"-"}},{h:"% of raw",r:1,f:function(r){return (r[2]/D.filtering[0][2]*100).toFixed(2)}}],D.filtering,{hi:function(r){return r[0]===6}})}};
+function fillBackups(){
+  var f=TABLES.filtering();$("#tb-filter").innerHTML=f.h+'<p class="small" style="margin-top:12px">Reasons: '+D.filtering.slice(1).map(function(r){return "("+r[0]+") "+r[3]}).join(" ")+'</p>';
+  $("#tb-models").innerHTML=TABLES.models().h.replace('<table class="t">','<table class="t sm">');
+  $("#tb-cutoff").innerHTML='<h3>Cutoff tuning (held-out 2023)</h3>'+tableHTML([{h:"Model",f:function(r){return r[0]}},{h:"Best cutoff",r:1,f:function(r){return r[1].toFixed(2)}},{h:"Validation F1",r:1,f:function(r){return r[2].toFixed(3)}}],D.cutoff,{});
+  $("#tb-reg").innerHTML='<h3>Forecast of tomorrow\'s max heat index (°C)</h3>'+tableHTML([{h:"Stations",f:function(r){return r[0]}},{h:"Model",f:function(r){return r[1]}},{h:"RMSE",r:1,f:function(r){return r[2].toFixed(2)}},{h:"MAE",r:1,f:function(r){return r[3].toFixed(2)}}],D.reg,{hi:function(r){return r[0]==="Southeast Asia"&&r[1]==="GBT regressor"}});
+  $("#tb-types").innerHTML=tableHTML([{h:"Type",f:function(r){return r[0]}},{h:"Meaning",f:function(r){return r[1]}},{h:"Reports",r:1,f:function(r){return fmtInt(r[2])}},{h:"% missing temp.",r:1,f:function(r){return r[3].toFixed(2)}},{h:"% missing dew pt.",r:1,f:function(r){return r[4].toFixed(2)}}],D.types,{hi:function(r){return r[4]>=99}});
+}
+
+/* ---------------- deck engine ---------------- */
+var slides=$$("#stage .slide"),cur=0,stage=$("#stage"),vp=$("#viewport"),presenter=/[?&]presenter\b/.test(location.search);
+var mainCount=slides.filter(function(s){return !s.classList.contains("backup")}).length;
+slides.forEach(function(s,i){var pg=document.createElement("div");pg.className="pg";pg.textContent=s.classList.contains("backup")?"B"+(i-mainCount+1):(i+1)+" / "+mainCount;s.appendChild(pg);
+  if(!s.classList.contains("dark")){var b=document.createElement("div");b.className="brand";b.innerHTML="<b>Beat the Heat</b>";s.appendChild(b)}});
+function fit(){var r=vp.getBoundingClientRect(),sc=Math.min(r.width/1600,r.height/900);stage.style.transform="scale("+sc+")";
+  stage.style.left=((r.width-1600*sc)/2)+"px";stage.style.top=((r.height-900*sc)/2)+"px"}
+addEventListener("resize",fit);
+var chartFns={"ch-funnel":chartFunnel,"ch-countries":chartCountries,"ch-sea":chartSea,"ch-months":chartMonths,"ch-hours":chartHours,"ch-cities":chartCities,"ch-model":chartModel,"ch-feat":chartFeat,"ch-alerts":chartAlerts,"ch-cal":chartCal,"ch-clock":chartClock};
+function grow(scope){$$("svg.chart",scope).forEach(function(s){s.classList.remove("grown");void s.getBoundingClientRect();requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("grown")})})})}
+function countUp(scope){$$(".count",scope).forEach(function(c){var to=+c.dataset.to,dec=+(c.dataset.dec||0),st=performance.now(),dur=1100;
+  (function step(now){var k=Math.min(1,(now-st)/dur),v=to*(1-Math.pow(1-k,3));c.textContent=dec?v.toFixed(dec):fmtInt(v);if(k<1)requestAnimationFrame(step)})(st)})}
+var bc=null;try{bc=new BroadcastChannel("beat-the-heat-deck")}catch(e){}
+function notesHTML(i){var n=$("aside.notes",slides[i]);return n?n.innerHTML:"<p>No notes.</p>"}
+function go(i,silent){i=Math.max(0,Math.min(slides.length-1,i));var prev=cur;cur=i;
+  slides.forEach(function(s,j){s.classList.toggle("active",j===i)});stopWalk();hideTip();
+  grow(slides[i]);countUp(slides[i]);
+  if(i===1)updCalc(false);
+  var h="#/"+(i+1);if(location.hash!==h)history.replaceState(null,"",h);
+  $("#progress").style.width=((Math.min(i+1,mainCount))/mainCount*100)+"%";
+  $("#notesPanel").innerHTML='<div class="nt">Notes &middot; '+(slides[i].dataset.title||"")+'</div>'+notesHTML(i);
+  if(presenter){$("#pvNotes").innerHTML='<div class="lbl2" style="margin-top:0">Notes: '+(slides[i].dataset.title||"")+'</div>'+notesHTML(i);
+    $("#pvNum").textContent=(slides[i].classList.contains("backup")?"Backup ":"")+(i+1)+" of "+slides.length;$("#pvNext").textContent=i+1<slides.length?slides[i+1].dataset.title:"End";}
+  $$(".ov").forEach(function(o){o.classList.toggle("cur",+o.dataset.i===i)});
+  if(!silent&&bc)try{bc.postMessage({go:i})}catch(e){}
+}
+if(bc)bc.onmessage=function(e){if(e.data&&typeof e.data.go==="number"&&e.data.go!==cur)go(e.data.go,true)};
+function next(){go(cur+1)}function prev(){go(cur-1)}
+function closeAll(){["#overview","#modal","#help"].forEach(function(s){$(s).classList.remove("on")})}
+function anyOpen(){return ["#overview","#modal","#help"].some(function(s){return $(s).classList.contains("on")})}
+function buildOverview(){var o=$("#overview"),h='<h4>Main slides</h4><div class="grid2">';
+  slides.forEach(function(s,i){if(i===mainCount)h+='</div><h4>Backup slides</h4><div class="grid2">';
+    h+='<div class="ov" data-i="'+i+'"><div class="i">'+(s.classList.contains("backup")?"B"+(i-mainCount+1):i+1)+'</div><div class="tt">'+s.dataset.title+'</div></div>'});
+  o.innerHTML=h+'</div>';$$(".ov",o).forEach(function(d){d.addEventListener("click",function(){closeAll();go(+d.dataset.i)})})}
+function toggleOv(){var o=$("#overview");var on=!o.classList.contains("on");closeAll();if(on)o.classList.add("on")}
+function openModal(html){$("#mbody").innerHTML=html;closeAll();$("#modal").classList.add("on")}
+$$(".databtn").forEach(function(b){b.addEventListener("click",function(){var t=TABLES[b.dataset.table]();openModal("<h3>"+t.t+"</h3>"+t.h+'<p class="small" style="margin-top:12px">Source: NOAA ISD 2023 and 2024, our analysis on Amazon EMR.</p>')})});
+$$(".thumb").forEach(function(t){t.addEventListener("click",function(){openModal('<h3>'+t.querySelector("div").textContent+'</h3><img src="'+t.dataset.img+'" alt=""><p class="small" style="margin-top:10px">'+t.dataset.cap+'</p>')})});
+$$("#modal .x,#help .x").forEach(function(x){x.addEventListener("click",closeAll)});
+$$("#modal,#overview,#help").forEach(function(m){m.addEventListener("click",function(e){if(e.target===m)closeAll()})});
+function fs(){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen()}catch(e){}}
+function openPresenter(){var u=location.href.split("#")[0];u+=(u.indexOf("?")>-1?"&":"?")+"presenter#/"+(cur+1);window.open(u,"btd-presenter","width=1280,height=800")}
+$("#bPrev").onclick=prev;$("#bNext").onclick=next;$("#bOv").onclick=toggleOv;$("#bNotes").onclick=function(){$("#notesPanel").classList.toggle("on")};
+$("#bFs").onclick=fs;$("#bPres").onclick=openPresenter;$("#bHelp").onclick=function(){closeAll();$("#help").classList.add("on")};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(b)setTimeout(function(){b.blur()},0)});
+document.addEventListener("keydown",function(e){
+  if(e.target&&e.target.tagName==="INPUT"&&/Arrow/.test(e.key))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  var k=e.key;
+  if(k==="Escape"){closeAll();$("#notesPanel").classList.remove("on");return}
+  if(anyOpen()&&k!=="o"&&k!=="O")return;
+  if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown"){e.preventDefault();next()}
+  else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp"){e.preventDefault();prev()}
+  else if(k==="Home"){go(0)}else if(k==="End"){go(mainCount-1)}
+  else if(k==="o"||k==="O"){toggleOv()}else if(k==="n"||k==="N"){$("#notesPanel").classList.toggle("on")}
+  else if(k==="f"||k==="F"){fs()}else if(k==="p"||k==="P"){openPresenter()}else if(k==="?"){closeAll();$("#help").classList.add("on")}
+});
+var tx=null;stage.addEventListener("touchstart",function(e){tx=e.touches[0].clientX},{passive:true});
+stage.addEventListener("touchend",function(e){if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60){dx<0?next():prev()}tx=null},{passive:true});
+var mt=null;document.addEventListener("mousemove",function(){document.body.classList.add("mouse");clearTimeout(mt);mt=setTimeout(function(){document.body.classList.remove("mouse")},2200)});
+addEventListener("hashchange",function(){var m=location.hash.match(/#\/(\d+)/);if(m&&+m[1]-1!==cur)go(+m[1]-1)});
+
+/* segmented controls */
+function seg(id,fn){$$("#"+id+" button").forEach(function(b){b.addEventListener("click",function(){if(b.disabled)return;$$("#"+id+" button").forEach(function(x){x.classList.toggle("on",x===b)});fn(b.dataset.v)})})}
+seg("seaSeg",function(v){seaMode=v;chartSea();grow($("#ch-sea"))});
+seg("monSeg",function(v){monScope=v;chartMonths();grow($("#ch-months"))});
+seg("cutSeg",function(v){mCut=v;if(v==="default"&&mScope==="Southeast Asia"){mScope="All stations";$$("#scopeSeg button").forEach(function(x){x.classList.toggle("on",x.dataset.v==="All stations")})}chartModel();grow($("#ch-model"))});
+seg("scopeSeg",function(v){mScope=v;chartModel();grow($("#ch-model"))});
+
+/* init */
+if(presenter){document.body.classList.add("presenter");var t0=Date.now();setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);$("#pvTimer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")},500);
+  $("#pvPrev").onclick=prev;$("#pvNextB").onclick=next;$("#pvReset").onclick=function(){t0=Date.now()};document.title="Presenter: Beat the Heat"}
+Object.keys(chartFns).forEach(function(k){try{chartFns[k]()}catch(err){console.error(k,err)}});
+buildPipe();buildTL();fillBackups();buildOverview();updCalc(false);fit();
+var m0=location.hash.match(/#\/(\d+)/);go(m0?+m0[1]-1:0,true);
+window.__deck={go:go,count:slides.length,main:mainCount};
+})();
+</script>
+</body>
+</html>
