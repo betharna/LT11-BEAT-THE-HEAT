@@ -7,7 +7,8 @@ View it at <https://betharna.github.io/beat-the-heat/>.
 
 ## What is inside
 
-- `index.html`: the whole presentation in one file, with no external libraries, so it also works offline.
+- `index.html`: the presentation, one self-contained file (fonts built in, no external libraries), so it also works offline.
+- `classic.html`: the earlier light-theme version with hover and click interactions.
 - `assets/`: the station map and the two required screenshots (S3 listing with the user name redacted, EMR Instances tab).
 
 ## How to present
@@ -16,15 +17,15 @@ View it at <https://betharna.github.io/beat-the-heat/>.
 |---|---|
 | Right, Space, Page Down | Next slide |
 | Left, Page Up | Previous slide |
-| O | Overview: jump to any slide or backup slide |
+| O | Overview: zoom out to the whole journey; click a slide to jump |
 | N | Speaker notes under the slide |
 | P | Presenter window with notes, timer and next slide, kept in sync with the main window |
 | F | Full screen |
 | ? | Key help |
 
-Charts are interactive: hover for values, use the toggles, click bars, pipeline stages and cards. Every chart slide has a
-**View data** button with the numbers behind it. To make a PDF backup, open the page in Chrome and print to PDF
-(each slide prints on its own page).
+Everything plays with the Next key or a clicker: each press runs the next build or flies the camera to the next slide.
+Nothing needs hovering or clicking. To make a PDF backup, open the page in Chrome and print to PDF (each slide prints on
+its own page).
 
 ## Data
 
