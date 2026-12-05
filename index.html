@@ -191,16 +191,16 @@ svg text{font-family:"InterX",system-ui,sans-serif}
 .no{background:rgba(255,224,138,.12);color:var(--muted)}
 
 /* demo */
-.dayrow{display:grid;grid-template-columns:300px 60px 330px 60px 330px;align-items:center;gap:0;margin-top:22px}
-.dcard{border:1px solid var(--line);border-radius:20px;padding:18px 22px;background:rgba(255,248,231,.035);min-height:150px}
+.dayrow{display:grid;grid-template-columns:300px 60px 360px 60px 300px;align-items:center;gap:0;margin-top:10px}
+.dcard{border:1px solid var(--line);border-radius:18px;padding:12px 20px;background:rgba(255,248,231,.035);min-height:112px}
 .dcard .t{font-size:14px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.dcard .v{font-family:"Bebas";font-size:66px;line-height:1;color:var(--soft);margin-top:6px}
+.dcard .v{font-family:"Bebas";font-size:50px;line-height:1;color:var(--soft);margin-top:4px}
 .dcard .s{font-size:17px;color:var(--muted);margin-top:4px}
 .dcard.alert{border-color:var(--danger);background:rgba(255,90,54,.12)}
 .dcard.alert .v{color:var(--danger)}
 .dcard.ok .v{color:#5fd6a8}
 .dcard.miss .v{color:#ffb36b}
-.dcity{font-family:"Bebas";font-size:44px;color:var(--ink);line-height:1}
+.dcity{font-family:"Bebas";font-size:38px;color:var(--ink);line-height:1}
 .dcity small{font-family:"InterX";font-size:16px;color:var(--faint);font-weight:600;letter-spacing:.06em;margin-left:10px}
 .verdict{font-family:"Bebas";font-size:40px;margin-left:14px}
 
@@ -516,15 +516,15 @@ body.presenter #pv{display:block;color:#fff3ea}
   <h2 style="margin-left:640px">If today feels like&hellip;</h2>
   <div id="iftoday" style="margin-left:640px;margin-top:30px"></div>
   <div class="feels" id="feels2" style="left:330px;top:480px"><div class="fl">Today</div><div class="fn" id="todayNum">38</div><div class="fc">&deg;C heat index</div></div>
-  <aside class="notes"><ul><li>Real 2024 test days from all Southeast Asian stations, grouped by today's heat index.</li><li>Each Next raises today's heat index and shows how often tomorrow really reached Danger, and what our model said.</li></ul></aside>
+  <aside class="notes"><ul><li>All 2024 Southeast Asian test days, grouped by today's maximum heat index. Each Next raises today: 38 to 40, 40 to 42, 42 to 44, 44 to 46 °C.</li><li>The line to say: if today feels like 40 to 42 °C, about 1 in 4 tomorrows is a Danger day; at 44 to 46 °C, about 4 in 5. The model alerts on 17% and 99.8% of those days.</li></ul></aside>
 </section>
 
 <!-- 16 REAL DAYS -->
 <section class="frame" data-ch="3" data-title="Real days, real alerts" data-sun="1500 92 .2 soft" data-steps="2" data-fn="realdays">
   <div class="kick">Chapter 3 &middot; Real days, real alerts</div>
-  <h2>What the model said, <em>what really happened</em></h2>
-  <div id="realdays" style="margin-top:20px"></div>
-  <aside class="notes"><ul><li>Actual 2024 predictions from our tuned GBT. Each Next adds another city.</li><li>Show the miss honestly: the model is not perfect, and the cutoff can be moved.</li></ul></aside>
+  <h2 style="font-size:76px">What the model said, <em>what really happened</em></h2>
+  <div id="realdays" style="margin-top:14px"></div>
+  <aside class="notes"><ul><li>Real 2024 test days, Philippine stations, tuned GBT. 1: Manila, 22 April: 42.0 today, alert, 44.8 tomorrow. Caught.</li><li>2: Quezon City, 24 April: 41.7 today, score 0.943, just under the cutoff, no alert; tomorrow 41.0. Correct.</li><li>3: Manila, 26 May: a rainy 31.2 day, no alert, then 42.3. Missed: the heat came back after the rain. That is why weather forecasts are our next step.</li></ul></aside>
 </section>
 
 <!-- 17 WHY -->
@@ -717,7 +717,14 @@ var D={
  types:[["FM-15","METAR aviation routine report",123789827,1.00,1.47],["FM-12","SYNOP fixed land station",73165001,3.37,5.43],["CRN05","U.S. Climate Reference Network",32564433,0.78,100.00],["FM-16","SPECI aviation special report",8982186,0.85,1.48],["SAO","Airways report",8503237,0.09,0.94],["FM-13","SHIP sea station",6282745,19.74,79.22],["FM-14","SYNOP mobile land station",5626410,10.32,15.46],["SOD","Summary of day",1312752,100,100],["SHEF","Hydrologic exchange format",431517,90.01,100],["SOM","Summary of month",25419,100,100]],
  allModels:[["0.5","All","Baseline",null,.680,.680,.680],["0.5","All","Logistic Regression",.989,.279,.980,.434],["0.5","All","Random Forest",.990,.330,.975,.493],["0.5","All","Gradient-Boosted Trees",.990,.312,.978,.473],["0.95","All","Logistic Regression",.989,.662,.694,.678],["0.95","All","Random Forest",.990,.677,.706,.691],["0.95","All","Gradient-Boosted Trees",.990,.687,.709,.698],["0.95","SEA","Baseline",null,.680,.680,.680],["0.95","SEA","Logistic Regression",.914,.688,.698,.693],["0.95","SEA","Random Forest",.919,.662,.741,.699],["0.95","SEA","Gradient-Boosted Trees",.920,.685,.721,.703]]
 };
-var DEMO=null;
+var DEMO={"show":["38-40","40-42","42-44","44-46"],
+ "bins":{"38-40":{"days":20007,"pct":9.1,"alert":1.4,"tomorrow":39.0,"forecast":38.9},
+         "40-42":{"days":17441,"pct":24.8,"alert":16.9,"tomorrow":40.4,"forecast":40.6},
+         "42-44":{"days":11807,"pct":55.1,"alert":82.1,"tomorrow":42.0,"forecast":42.4},
+         "44-46":{"days":5591,"pct":79.0,"alert":99.8,"tomorrow":43.8,"forecast":43.4}},
+ "days":[{"city":"Manila (NAIA)","date":"22 April 2024","today":42.0,"p":0.952,"alert":1,"forecast":41.1,"tomorrow":44.8,"danger":1},
+         {"city":"Quezon City (Science Garden)","date":"24 April 2024","today":41.7,"p":0.943,"alert":0,"forecast":40.3,"tomorrow":41.0,"danger":0},
+         {"city":"Manila (NAIA)","date":"26 May 2024","today":31.2,"p":0.869,"alert":0,"forecast":37.2,"tomorrow":42.3,"danger":1}]};
 var CCOL={TH:BLUE,MY:GREEN,LA:ORANGE,CB:"#9c917c"};
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -902,15 +909,15 @@ FN.iftoday={step:function(f,s){var host=$("#iftoday");
   sunEl.style.transform="translate(330px,480px) scale("+(.85+(mid-36)*.04).toFixed(3)+")";
   host.innerHTML='<div class="lab" style="font-size:24px">Southeast Asian days in 2024 that felt like <span class="hl">'+key.replace("-"," to ")+' °C</span> ('+fmtInt(b.days)+' days)</div>'+
    '<div style="display:flex;gap:60px;margin-top:30px"><div><div class="big" style="color:'+(b.pct>=50?"var(--danger)":"var(--soft)")+'">'+b.pct.toFixed(0)+'%</div><div class="lab">were followed by a <b>Danger day</b> tomorrow</div></div>'+
-   '<div><div class="big">'+b.alert.toFixed(0)+'%</div><div class="lab">got a <b>day-ahead alert</b> from our model</div></div></div>'+
+   '<div><div class="big">'+(b.alert>=99.5||b.alert<1.5&&b.alert>0?b.alert.toFixed(1):b.alert.toFixed(0))+'%</div><div class="lab">got a <b>day-ahead alert</b> from our model</div></div></div>'+
    '<div class="lab" style="margin-top:30px;font-size:22px">Tomorrow\'s heat index averaged <span class="hl">'+b.tomorrow.toFixed(1)+' °C</span>; the model forecast <span class="hl">'+b.forecast.toFixed(1)+' °C</span>.</div>'}};
 
 FN.realdays={step:function(f,s){var host=$("#realdays");
   if(!DEMO||!DEMO.days){host.innerHTML='<div class="lab">Waiting for the AWS run results.</div>';return}
   var h="";DEMO.days.forEach(function(d,i){if(i>s)return;var hit=d.alert===d.danger;
-    h+='<div class="b in" style="margin-top:'+(i?20:0)+'px"><div class="dcity">'+d.city+'<small>'+d.date+'</small><span class="verdict" style="color:'+(hit?"#5fd6a8":"#ffb36b")+'">'+(hit?(d.alert?"Caught":"Correct all-clear"):(d.alert?"False alarm":"Missed"))+'</span></div>'+
+    h+='<div class="b in" style="margin-top:'+(i?16:0)+'px"><div class="dcity">'+d.city+'<small>'+d.date+'</small><span class="verdict" style="color:'+(hit?"#5fd6a8":"#ffb36b")+'">'+(hit?(d.alert?"Caught":"Correct, no alert"):(d.alert?"False alarm":"Missed"))+'</span></div>'+
      '<div class="dayrow"><div class="dcard"><div class="t">Today</div><div class="v">'+d.today.toFixed(1)+' °C</div><div class="s">'+CATN[catOf(d.today)]+'</div></div><div class="farrow" style="width:40px;margin:0 auto"></div>'+
-     '<div class="dcard'+(d.alert?" alert":"")+'"><div class="t">Model says</div><div class="v">'+(d.alert?"Alert":"No alert")+'</div><div class="s">'+Math.round(d.p*100)+'% sure of Danger; forecast '+d.forecast.toFixed(1)+' °C</div></div><div class="farrow" style="width:40px;margin:0 auto"></div>'+
+     '<div class="dcard'+(d.alert?" alert":"")+'"><div class="t">Model says</div><div class="v">'+(d.alert?"Alert":"No alert")+'</div><div class="s">score '+d.p.toFixed(3)+' (alerts at 0.95+), forecast '+d.forecast.toFixed(1)+' °C</div></div><div class="farrow" style="width:40px;margin:0 auto"></div>'+
      '<div class="dcard '+(d.danger?"alert":"")+'"><div class="t">Tomorrow, really</div><div class="v">'+d.tomorrow.toFixed(1)+' °C</div><div class="s">'+CATN[catOf(d.tomorrow)]+'</div></div></div></div>'});
   host.innerHTML=h}};
 
