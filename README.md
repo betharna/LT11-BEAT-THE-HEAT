@@ -8,7 +8,7 @@ View it at <https://betharna.github.io/beat-the-heat/>.
 ## What is inside
 
 - `index.html`: the presentation, one self-contained file (fonts built in, no external libraries), so it also works offline.
-- `galaxy.html`: the previous dark galaxy version of the same deck.
+- `galaxy.html` and `sunrise.html`: earlier styles of the same deck.
 - `classic.html`: the first light-theme version with hover and click interactions.
 - `assets/`: the station map and the two required screenshots (S3 listing with the user name redacted, EMR Instances tab).
 
