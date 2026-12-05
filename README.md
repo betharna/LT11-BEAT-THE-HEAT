@@ -8,7 +8,8 @@ View it at <https://betharna.github.io/beat-the-heat/>.
 ## What is inside
 
 - `index.html`: the presentation, one self-contained file (fonts built in, no external libraries), so it also works offline.
-- `classic.html`: the earlier light-theme version with hover and click interactions.
+- `galaxy.html`: the previous dark galaxy version of the same deck.
+- `classic.html`: the first light-theme version with hover and click interactions.
 - `assets/`: the station map and the two required screenshots (S3 listing with the user name redacted, EMR Instances tab).
 
 ## How to present
@@ -17,7 +18,7 @@ View it at <https://betharna.github.io/beat-the-heat/>.
 |---|---|
 | Right, Space, Page Down | Next slide |
 | Left, Page Up | Previous slide |
-| O | Overview: zoom out to the whole journey; click a slide to jump |
+| O | Slide index; click any slide (backups B1 to B5 at the end) to jump |
 | N | Speaker notes under the slide |
 | P | Presenter window with notes, timer and next slide, kept in sync with the main window |
 | F | Full screen |
