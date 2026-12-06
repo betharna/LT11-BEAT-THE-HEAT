@@ -4,7 +4,7 @@
 DENSITY 3 | MOTION 6 | VARIANCE 6
 
 ## 1. Format and engine
-16:9, 1600 x 900 stage, one self-contained HTML page (GitHub Pages), no laptop interaction: every build plays on Next.
+16:9, 1600 x 900 stage, 15 minutes, 22 slides plus 8 backups, one self-contained HTML page (GitHub Pages), no laptop interaction: every build plays on Next.
 
 ## 2. Narrative arc (titles-only test)
 1. Beat the Heat: forecasting dangerous heat-index days across Southeast Asia
@@ -13,24 +13,22 @@ DENSITY 3 | MOTION 6 | VARIANCE 6
 4. Where and when does Danger-level heat hit, and can we predict it a day ahead?
 5. We read every hourly weather report from 2023 and 2024
 6. Parsing once made every later step take minutes
-7. Half the reports were removed, each for a stated reason
-8. Southeast Asia is one of the world's heat hotspots
-9. Every Southeast Asian country got worse in 2024
-10. April 2024: half the region at Danger
-11. Danger peaks between 12:00 and 16:00
-12. Thailand's central plains are the most exposed
-13. The model learned from 2023 and was tested on 2024
-14. In Southeast Asia, the model beats "tomorrow = today"
-15. The hotter today, the likelier a Danger day tomorrow
-16. Caught in April, missed after the May rain
-17. Today's heat index drives 84% of the decision
-18. Alerts work best where heat lasts longest
+7. Our heat index is PAGASA's own formula
+8. Half the reports were removed, each for a stated reason
+9. Southeast Asia is one of the world's heat hotspots
+10. Every Southeast Asian country got worse in 2024
+11. April 2024: half the region at Danger
+12. Danger peaks between 12:00 and 16:00
+13. Thailand's central plains are the most exposed
+14. The model learned from 2023 and was tested on 2024
+15. In Southeast Asia, the model beats "tomorrow = today"
+16. The hotter today, the likelier a Danger day tomorrow
+17. Caught in April, missed after the May rain
+18. Today's heat index drives 84% of the decision
 19. Plan for April to June; protect 12:00 to 16:00
 20. None of this fits on a laptop
-21. From proposal to result, only the cluster region changed
-22. Each choice keeps the scores honest
-23. Two years show a change, not yet a trend
-24. A one-day warning is enough to move a class or a work shift
+21. Two years show a change, not yet a trend
+22. A one-day warning is enough to move a class or a work shift
 
 ## 3. Signature element (exactly one)
 **The sun travels a spiral.** Slides sit on one spiral path that ends at the answer in the centre; a flat vermilion sun moves with the camera, changes colour with the heat, crosses the day on the hours slide and sets on the last slide.

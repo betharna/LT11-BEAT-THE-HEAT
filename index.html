@@ -174,6 +174,22 @@ svg text{font-family:"Archivo",system-ui,sans-serif}
 .pill{display:inline-flex;align-items:center;gap:16px;margin-top:84px;border:1.5px solid var(--ink);border-radius:999px;padding:14px 28px;font-size:22px}
 .pill b{font-family:"Mono";font-weight:500;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
 
+/* heat index flow */
+.hif{position:relative;margin-top:30px;height:560px}
+.hif svg{position:absolute;left:0;top:0;overflow:visible}
+.hb{position:absolute;width:324px;height:150px;border:1.5px solid var(--ink);background:var(--paper);padding:12px 16px}
+.hb.wide{width:680px}
+.hb.raw{background:#e7dcc6}
+.hb.dec{border-style:dashed;border-color:var(--red)}
+.hb .hn{font-family:"Mono";font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.hb h4{font-weight:800;font-size:20px;letter-spacing:-.015em;margin:6px 0 8px}
+.hb .tag{font-family:"Mono";font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-left:8px}
+.hb .fx{font-family:"Mono";font-size:13.5px;line-height:1.55;color:var(--ink)}
+.hb .fx sub,.hb .fx sup{font-size:10px}
+.hb.cat{width:680px}
+.lv{display:flex;gap:6px}
+.lv span{flex:1;font-family:"Mono";font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;line-height:1.4}
+.lv b{font-family:"Archivo";font-weight:800;font-size:18px;letter-spacing:-.01em;text-transform:none}
 /* 16 demo */
 .dayblock{display:grid;grid-template-columns:300px 1fr;align-items:center;gap:20px;padding:18px 0;border-top:1px solid var(--line)}
 .dayrow{display:grid;grid-template-columns:270px 40px 270px 40px 270px;align-items:stretch}
@@ -375,6 +391,25 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <aside class="notes"><ul><li>The stages light up by themselves. Key idea: parse the raw text once (67 minutes), save Parquet, and every later step takes minutes.</li><li>12 worker cores on EMR read straight from S3; no download to a laptop.</li></ul></aside>
 </section>
 
+<!-- 6b HEAT INDEX -->
+<section class="frame" data-ch="1" data-title="The heat index formula" data-sun="1530 110 .38 soft" data-steps="2" data-fn="hiflow">
+  <h2>Our heat index is <em>PAGASA's own formula</em></h2><div class="bar"></div>
+  <div class="hif" id="hif">
+    <svg id="hifsvg" width="1392" height="560"></svg>
+    <div class="hb raw" style="left:0px;top:0px"><div class="hn">Input</div><h4>Raw NOAA reading</h4><div class="fx">TMP +0286,1 = 28.6 &deg;C<br>DEW +0215,1 = 21.5 &deg;C<br>time in UTC</div></div>
+    <div class="hb" style="left:356px;top:0px"><div class="hn">01</div><h4>Local solar time</h4><div class="fx">t<sub>local</sub> = t<sub>UTC</sub> + round(&lambda; / 15&deg;) h</div></div>
+    <div class="hb" style="left:712px;top:0px"><div class="hn">02</div><h4>Humidity (Magnus)</h4><div class="fx">RH = 100 &middot; exp(17.625&middot;T<sub>d</sub>/(243.04+T<sub>d</sub>) &minus; 17.625&middot;T/(243.04+T))</div></div>
+    <div class="hb" style="left:1068px;top:0px"><div class="hn">03</div><h4>Convert to &deg;F</h4><div class="fx">T<sub>F</sub> = 9/5 &middot; T + 32</div></div>
+    <div class="hb b" style="left:1068px;top:200px"><div class="hn">04</div><h4>Simple heat index</h4><div class="fx">HI<sub>s</sub> = 0.5[T<sub>F</sub> + 61 + 1.2(T<sub>F</sub>&minus;68) + 0.094&middot;RH]</div></div>
+    <div class="hb dec b" style="left:712px;top:200px"><div class="hn">Check</div><h4>(HI<sub>s</sub> + T<sub>F</sub>) / 2 &lt; 80 &deg;F?</h4><div class="fx">yes: keep HI<sub>s</sub><br>no: use step 05</div></div>
+    <div class="hb wide b" style="left:0px;top:200px"><div class="hn">05</div><h4>Rothfusz regression <span class="tag">used by PAGASA</span></h4><div class="fx">HI = &minus;42.379 + 2.049T<sub>F</sub> + 10.143RH &minus; 0.2248T<sub>F</sub>RH &minus; 0.00684T<sub>F</sub><sup>2</sup> &minus; 0.0548RH<sup>2</sup> + 0.00123T<sub>F</sub><sup>2</sup>RH + 0.00085T<sub>F</sub>RH<sup>2</sup> &minus; 0.000002T<sub>F</sub><sup>2</sup>RH<sup>2</sup></div></div>
+    <div class="hb b" style="left:0px;top:400px"><div class="hn">06</div><h4>Back to &deg;C</h4><div class="fx">HI<sub>C</sub> = 5/9 &middot; (HI &minus; 32)</div></div>
+    <div class="hb b" style="left:356px;top:400px"><div class="hn">07</div><h4>Daily maximum</h4><div class="fx">max HI<sub>C</sub> per local day; 8+ readings, one at 12:00 to 16:00</div></div>
+    <div class="hb cat b" style="left:712px;top:400px"><div class="hn">08</div><h4>PAGASA level</h4><div class="lv"><span style="background:#f3dfb0">Caution<br><b>27 to 32</b></span><span style="background:#f0b87a">Extreme caution<br><b>33 to 41</b></span><span style="background:#e4572e;color:#fff6ea">Danger<br><b>42 to 51</b></span><span style="background:#a63b24;color:#fff6ea">Extreme danger<br><b>52+</b></span></div></div>
+  </div>
+  <aside class="notes"><ul><li>Our heat index is the NWS Rothfusz regression, the same one PAGASA uses (about &plusmn;1.3 &deg;C). Each Next adds a row.</li><li>Row 1: decode the raw text, shift UTC to local solar time, get humidity from dew point (Magnus), convert to &deg;F. Row 2: simple formula first; if the average with temperature reaches 80 &deg;F, use the full regression. Row 3: back to &deg;C, keep the day's maximum, map to PAGASA levels.</li><li>If asked: we left out the two small NWS adjustments; near 42 &deg;C they change the result by at most 0.3 &deg;C, and humidity below 13% is rare in Southeast Asia.</li></ul></aside>
+</section>
+
 <!-- 7 CLEANING -->
 <section class="frame" data-ch="1" data-title="Cleaning" data-sun="1530 110 .38 soft" data-steps="2" data-fn="funnel">
   <h2>Half the reports were removed, <em>each for a stated reason</em></h2><div class="bar"></div>
@@ -496,13 +531,6 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <aside class="notes"><ul><li>84% of feature importance is today's heat index; the 7-day mean adds 5%. That is why "tomorrow = today" is hard to beat.</li><li>The degree forecast tells the same story: 4.9% lower error than persistence (2.71 vs 2.85 °C).</li></ul></aside>
 </section>
 
-<!-- 18 ALERTS -->
-<section class="frame" data-ch="3" data-title="Alerts per city" data-sun="1500 790 .45 hot" data-fn="alerts">
-  <h2>Alerts work best <em>where heat lasts longest</em></h2><div class="bar"></div>
-  <div id="ch-alerts" style="margin-top:34px"></div>
-  <aside class="notes"><ul><li>Nakhon Sawan: 95% caught (192 of 203). Thai stations 85 to 94%. Malaysian coastal stations 61 to 79%: sea breezes and showers likely break hot spells.</li></ul></aside>
-</section>
-
 <!-- 19 RECS -->
 <section class="frame" data-ch="4" data-title="So what" data-sun="1500 800 .5 set" data-steps="4" data-fn="recs">
   <h2>Plan for April to June; <em>protect 12:00 to 16:00</em></h2><div class="bar"></div>
@@ -525,39 +553,6 @@ body.presenter #pv{display:block;color:#f3ebdd}
     <div class="core"><b>Spark<br>on EMR</b><span>12 cores</span></div>
   </div>
   <aside class="notes"><ul><li>Each Next adds two tools around the cluster. Message: every course topic solved a real problem we hit.</li><li>Best three to talk about: Parquet, try_ functions (ANSI mode would stop on one bad value), MLlib with class weights.</li></ul></aside>
-</section>
-
-<!-- 21 PROCESS -->
-<section class="frame" data-ch="4" data-title="How we got here" data-sun="1500 800 .5 set" data-steps="1" data-fn="process">
-  <h2>From proposal to result, <em>only the cluster region changed</em></h2><div class="bar"></div>
-  <div class="tline" id="tline">
-    <div class="tstep"><div class="d">01</div><div class="h">Pick heat</div><div class="x">real 2024 impact</div></div>
-    <div class="tstep"><div class="d">02</div><div class="h">Size the data</div><div class="x">96.9 GiB</div></div>
-    <div class="tstep"><div class="d">03</div><div class="h">Proposal</div><div class="x">28 November</div></div>
-    <div class="tstep"><div class="d">04</div><div class="h">Ingest once</div><div class="x">CSV to Parquet</div></div>
-    <div class="tstep"><div class="d">05</div><div class="h">Explore</div><div class="x">gaps had causes</div></div>
-    <div class="tstep turn"><div class="d">06</div><div class="h">Model, fix</div><div class="x">tuned on 2023</div></div>
-    <div class="tstep"><div class="d">07</div><div class="h">Check</div><div class="x">Spark SQL</div></div>
-  </div>
-  <div class="kc b">
-    <div><b>Kept from the proposal</b><span>Question, data, 42 &deg;C, three models</span></div>
-    <div><b>Changed</b><span>Cluster in Sydney, not us-east-1</span></div>
-  </div>
-  <aside class="notes"><ul><li>The timeline fills by itself. Turning point: step 6, the first models over-alerted; we added class weights and a cutoff tuned on 2023.</li><li>Next: proposal versus final. We also reframed results as a risk calendar and a city ranking.</li></ul></aside>
-</section>
-
-<!-- 22 CHOICES -->
-<section class="frame" data-ch="4" data-title="Choices we weighed" data-sun="1500 800 .5 set" data-steps="2">
-  <h2>Each choice <em>keeps the scores honest</em></h2><div class="bar"></div>
-  <div class="choices">
-    <div class="choice b in"><div class="vs">42 &deg;C<s>33 &deg;C</s></div><p>what people act on</p></div>
-    <div class="choice b in"><div class="vs">Split by time<s>random</s></div><p>no heat wave in both sets</p></div>
-    <div class="choice b"><div class="vs">Weights<s>deleting days</s></div><p>keeps all the data</p></div>
-    <div class="choice b"><div class="vs">Tuned cutoff<s>0.5</s></div><p>chosen on 2023 only</p></div>
-    <div class="choice b"><div class="vs">Parquet<s>CSV</s></div><p>an hour saved per rerun</p></div>
-    <div class="choice b"><div class="vs">Global data<s>SEA only</s></div><p>more Danger days to learn</p></div>
-  </div>
-  <aside class="notes"><ul><li>Two at a time on Next. Strongest: 42 °C, split by time, tuned cutoff.</li><li>Undersampling would throw away 95% of the data. 0.5 gave one right alert in three.</li></ul></aside>
 </section>
 
 <!-- 23 LIMITS -->
@@ -595,7 +590,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <h2 style="font-size:48px">How we computed the heat index</h2><div class="bar"></div>
   <div class="cols" style="margin-top:30px;gap:60px">
     <div><ul class="lst"><li>Local solar time<span>UTC + round(longitude / 15) hours</span></li><li>Humidity<span>Magnus formula from dew point</span></li><li>Daily rule<span>8+ readings, one at 12:00 to 16:00; keep the maximum</span></li></ul></div>
-    <div><ul class="lst"><li>Heat index<span>NWS Rothfusz regression, the formula PAGASA uses (about &plusmn;1.3 &deg;C)</span></li><li>PAGASA levels<span>Caution 27, Extreme Caution 33, Danger 42, Extreme Danger 52 &deg;C</span></li></ul></div>
+    <div><ul class="lst"><li>Heat index<span>NWS Rothfusz regression, the formula PAGASA uses (about &plusmn;1.3 &deg;C)</span></li><li>PAGASA levels<span>Caution 27, Extreme Caution 33, Danger 42, Extreme Danger 52 &deg;C</span></li><li>NWS adjustments left out<span>near 42 &deg;C they change the heat index by at most 0.3 &deg;C</span></li></ul></div>
   </div>
   <aside class="notes"><ul><li>If asked about the formula or time zones.</li></ul></aside>
 </section>
@@ -612,6 +607,46 @@ body.presenter #pv{display:block;color:#f3ebdd}
 <section class="frame" data-ch="5" data-title="Backup: data quality" data-sun="1500 800 .4 hide" data-backup="1">
   <h2 style="font-size:48px">Missing values by report type</h2><div class="bar"></div><div id="tb-types"></div>
   <aside class="notes"><ul><li>Missingness is structural, by report type.</li></ul></aside>
+</section>
+
+<!-- 18 ALERTS -->
+<section class="frame" data-ch="5" data-title="Backup: alerts per city" data-sun="1500 800 .4 hide" data-backup="1" data-fn="alerts">
+  <h2>Alerts work best <em>where heat lasts longest</em></h2><div class="bar"></div>
+  <div id="ch-alerts" style="margin-top:34px"></div>
+  <aside class="notes"><ul><li>Nakhon Sawan: 95% caught (192 of 203). Thai stations 85 to 94%. Malaysian coastal stations 61 to 79%: sea breezes and showers likely break hot spells.</li></ul></aside>
+</section>
+
+<!-- 21 PROCESS -->
+<section class="frame" data-ch="5" data-title="Backup: how we got here" data-sun="1500 800 .4 hide" data-backup="1" data-steps="1" data-fn="process">
+  <h2>From proposal to result, <em>only the cluster region changed</em></h2><div class="bar"></div>
+  <div class="tline" id="tline">
+    <div class="tstep"><div class="d">01</div><div class="h">Pick heat</div><div class="x">real 2024 impact</div></div>
+    <div class="tstep"><div class="d">02</div><div class="h">Size the data</div><div class="x">96.9 GiB</div></div>
+    <div class="tstep"><div class="d">03</div><div class="h">Proposal</div><div class="x">28 November</div></div>
+    <div class="tstep"><div class="d">04</div><div class="h">Ingest once</div><div class="x">CSV to Parquet</div></div>
+    <div class="tstep"><div class="d">05</div><div class="h">Explore</div><div class="x">gaps had causes</div></div>
+    <div class="tstep turn"><div class="d">06</div><div class="h">Model, fix</div><div class="x">tuned on 2023</div></div>
+    <div class="tstep"><div class="d">07</div><div class="h">Check</div><div class="x">Spark SQL</div></div>
+  </div>
+  <div class="kc b">
+    <div><b>Kept from the proposal</b><span>Question, data, 42 &deg;C, three models</span></div>
+    <div><b>Changed</b><span>Cluster in Sydney, not us-east-1</span></div>
+  </div>
+  <aside class="notes"><ul><li>The timeline fills by itself. Turning point: step 6, the first models over-alerted; we added class weights and a cutoff tuned on 2023.</li><li>Next: proposal versus final. We also reframed results as a risk calendar and a city ranking.</li></ul></aside>
+</section>
+
+<!-- 22 CHOICES -->
+<section class="frame" data-ch="5" data-title="Backup: choices we weighed" data-sun="1500 800 .4 hide" data-backup="1" data-steps="2">
+  <h2>Each choice <em>keeps the scores honest</em></h2><div class="bar"></div>
+  <div class="choices">
+    <div class="choice b in"><div class="vs">42 &deg;C<s>33 &deg;C</s></div><p>what people act on</p></div>
+    <div class="choice b in"><div class="vs">Split by time<s>random</s></div><p>no heat wave in both sets</p></div>
+    <div class="choice b"><div class="vs">Weights<s>deleting days</s></div><p>keeps all the data</p></div>
+    <div class="choice b"><div class="vs">Tuned cutoff<s>0.5</s></div><p>chosen on 2023 only</p></div>
+    <div class="choice b"><div class="vs">Parquet<s>CSV</s></div><p>an hour saved per rerun</p></div>
+    <div class="choice b"><div class="vs">Global data<s>SEA only</s></div><p>more Danger days to learn</p></div>
+  </div>
+  <aside class="notes"><ul><li>Two at a time on Next. Strongest: 42 °C, split by time, tuned cutoff.</li><li>Undersampling would throw away 95% of the data. 0.5 gave one right alert in three.</li></ul></aside>
 </section>
 
 </div><!-- world -->
@@ -737,7 +772,7 @@ $$('[data-title="2023 vs 2024"] .b').forEach(function(b){b.dataset.at=2});
 function reveal(f,step){var g=+(f.dataset.group||1),k=0;$$(".b",f).forEach(function(b){if(b.dataset.init)return;k++;var at=b.dataset.at?+b.dataset.at:Math.ceil(k/g);
   b.classList.toggle("in",step>=at)})}
 $('[data-title="How the model learns"]').dataset.group=2;
-$('[data-title="Choices we weighed"]').dataset.group=2;
+$('[data-title="Backup: choices we weighed"]').dataset.group=2;
 
 /* ---------- frame functions ---------- */
 var FN={},timers=[],arcRAF=null;
@@ -916,6 +951,16 @@ var CF=[["Cloud storage","Amazon S3","96.9 GiB, read in place",150,250],["Elasti
     if(!at){ln.dataset.init=1;d.dataset.init=1;d.classList.add("in");ln.classList.add("in")}else{ln.dataset.at=at;d.dataset.at=at}})})();
 FN.bdcc={step:function(f,s){reveal(f,s)}};
 
+
+/* heat-index flow: arrows and rows that appear on Next */
+(function(){var s=$("#hifsvg"),df=E("defs",{},s),mk3=E("marker",{id:"ah2",viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:8,markerHeight:8,orient:"auto"},df);
+  E("path",{d:"M1,1 L9,5 L1,9",fill:"none",stroke:INK,"stroke-width":1.6},mk3);
+  var A=[["M324,75 H354",0],["M680,75 H710",0],["M1036,75 H1066",0],["M1230,150 V198",1],["M1068,275 H1038",1],["M712,275 H682",1],
+         ["M162,350 V398",2],["M874,350 V375 H230 V398",2],["M324,475 H354",2],["M680,475 H710",2]];
+  A.forEach(function(a){var p=E("path",{d:a[0],fill:"none",stroke:INK,"stroke-width":1.6,"marker-end":"url(#ah2)","class":a[1]?"b":""},s);if(a[1])p.dataset.at=a[1]});
+  E("text",{x:696,y:265,"class":"ann r","text-anchor":"middle"},s,"no");E("text",{x:884,y:368,"class":"ann"},s,"yes");
+  var bx=$$("#hif .hb.b");bx.forEach(function(b){b.dataset.at=(parseInt(b.style.top)>=400)?2:1})})();
+FN.hiflow={step:function(f,s){reveal(f,s)}};
 FN.process={enter:function(){var t=$$("#tline .tstep");t.forEach(function(x){x.classList.remove("lit")});t.forEach(function(x,i){later(function(){x.classList.add("lit")},400+i*450)})},step:function(f,s){reveal(f,s)}};
 
 FN.close={step:function(f,s){reveal(f,s);sunEl.classList.add("slow");sunEl.style.transform=s>=1?"translate(800px,1250px) scale(1.5)":"translate(800px,960px) scale(1.5)"}};
