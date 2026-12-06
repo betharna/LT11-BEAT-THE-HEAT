@@ -55,7 +55,7 @@ svg.chart{display:block;overflow:visible}
 svg text{font-family:"Archivo",system-ui,sans-serif}
 .lbl{font-size:20px;fill:#2a3350}
 .lbl.b2{font-weight:700;fill:#14213d}
-.val{font-family:"Mono";font-size:20px;fill:#14213d;font-weight:500}
+.val{font-family:"Mono";font-size:20px;fill:#14213d;font-weight:500;paint-order:stroke;stroke:#f3ebdd;stroke-width:5px;stroke-linejoin:round}
 .tick{font-family:"Mono";font-size:20px;fill:#6e6c72}
 .ann{font-family:"Mono";font-size:20px;fill:#14213d;letter-spacing:.03em}
 .ann.r{fill:#e4572e}
@@ -81,6 +81,8 @@ svg text{font-family:"Archivo",system-ui,sans-serif}
 #sun .orbit2{inset:-30%;border:1px solid rgba(20,33,61,.10)}
 #sun.st-soft{--sc:#f0a23b}#sun.st-hot{--sc:#ec7a33}#sun.st-danger{--sc:#e4572e}#sun.st-set{--sc:#d4492c}
 #sun.st-hide{opacity:0}
+#suntrack{position:absolute;left:0;top:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .8s}#suntrack.on{opacity:.45}
+#sun .orbit,#sun .orbit2{transition:opacity .8s}#sun.tiny .orbit2{opacity:0}#sun.tiny .orbit{opacity:.6}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* footer */
@@ -208,10 +210,10 @@ svg text{font-family:"Archivo",system-ui,sans-serif}
 .cf .core b{font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1.05}
 .cf .core span{font-family:"Mono";font-size:20px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;margin-top:8px}
 .cf .ring{position:absolute;left:800px;top:520px;width:330px;height:330px;margin:-165px 0 0 -165px;border-radius:50%;border:1.5px dashed rgba(20,33,61,.28)}
-.spoke{position:absolute;width:300px}
-.spoke .n{font-family:"Mono";font-size:20px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
-.spoke h3{font-weight:800;font-size:26px;letter-spacing:-.02em;margin:6px 0 4px}
-.spoke .k{font-family:"Mono";font-size:20px;color:var(--red)}
+.spoke{position:absolute;width:340px}
+.spoke .n{font-family:"Mono";font-size:22px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.spoke h3{font-weight:800;font-size:32px;letter-spacing:-.02em;margin:6px 0 4px}
+.spoke .k{font-family:"Mono";font-size:23px;color:var(--red)}
 
 /* 21 timeline */
 .tline{position:relative;display:grid;grid-template-columns:repeat(7,1fr);margin-top:90px}
@@ -250,9 +252,9 @@ svg text{font-family:"Archivo",system-ui,sans-serif}
 
 /* 24 close */
 .answers{display:grid;grid-template-columns:repeat(4,1fr);gap:36px;margin-top:34px}
-.answers div{border-top:1.5px solid var(--ink);padding-top:14px}
-.answers b{display:block;font-family:"Mono";font-weight:500;font-size:20px;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
-.answers p{margin:10px 0 0;font-weight:700;font-size:22px;line-height:1.25;letter-spacing:-.015em}
+.answers div{padding-top:0}
+.answers b{display:block;font-family:"Mono";font-weight:500;font-size:24px;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.answers p{margin:12px 0 0;font-weight:700;font-size:30px;line-height:1.25;letter-spacing:-.015em}
 .action{font-weight:800;font-size:74px;line-height:1.02;letter-spacing:-.04em;margin-top:84px;max-width:1150px}
 .action em{color:var(--red)}
 
@@ -298,7 +300,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #viewport{position:static}#stage{position:static;transform:none!important;width:1600px;height:auto;overflow:visible}
   #world{position:static;transform:none!important;width:auto;height:auto}
-  #spiral,#grain,#sun,#hud,#notesPanel,#help,#pv,#index{display:none!important}
+  #spiral,#grain,#sun,#suntrack,#hud,#notesPanel,#help,#pv,#index{display:none!important}
   .frame{position:relative!important;left:0!important;top:0!important;opacity:1!important;break-after:page;page-break-after:always;background:#f3ebdd}
   .b{opacity:1!important;transform:none!important}.g,.gv{transform:none!important}.fade{opacity:1!important}.draw{stroke-dashoffset:0!important}
   .printsun{display:block!important}
@@ -308,7 +310,9 @@ body.presenter #pv{display:block;color:#f3ebdd}
 /* 8-minute version */
 .prob{border-top:0!important;padding-top:0!important}
 .prob .big{white-space:nowrap;font-size:100px!important}
-.probs{max-width:1392px!important;gap:40px!important}
+.probs{max-width:1392px!important;display:flex!important;justify-content:space-between;gap:40px!important}
+.prob .lab{font-size:24px!important;max-width:360px!important}
+.prob .w{font-size:22px!important}
 .prob .unit{font-size:34px;letter-spacing:-.02em;color:var(--red);font-weight:700;margin-left:6px}
 .prob .w{font-size:20px!important}
 .punch{margin-top:110px!important;font-size:50px!important}
@@ -329,7 +333,8 @@ body.presenter #pv{display:block;color:#f3ebdd}
 .proof img{height:250px!important}
 .pnode .dot{transition:transform .5s cubic-bezier(.3,1.4,.5,1),background .5s,border-color .5s,color .5s!important}
 .pnode.cur .dot{transform:scale(1.55)}
-.pnode .k{font-size:22px!important}
+.pnode .k{font-size:24px!important}
+.pnode .nm{font-size:26px!important}.pnode{width:190px!important}
 .hseq{position:relative;margin-top:40px;height:560px}
 .hseq .harr{position:absolute;left:0;top:0;overflow:visible}
 .hseq .hb{width:660px;height:230px;padding:22px 28px;opacity:0;transform:translateY(16px);transition:opacity .7s,transform .7s}
@@ -352,12 +357,15 @@ body.presenter #pv{display:block;color:#f3ebdd}
 .dcard .v{font-size:42px!important}.dcity{font-size:36px!important}
 .rec p{font-size:28px!important}.recs{margin-top:44px!important}
 .lst li{font-size:32px!important}.lst li span{font-size:21px!important}
+.nolines .lst li{border-bottom:0!important;font-size:40px!important;padding:18px 0!important}.nolines .lst li span{font-size:25px!important;margin-top:8px}
+.nolines .cap{font-size:24px}
 .cols .cap{font-size:22px!important}
 .flag{display:inline-block;width:60px;height:40px;vertical-align:middle;margin-right:14px;background:linear-gradient(#a51931 0 16.66%,#f4f5f8 16.66% 33.33%,#2d2a4a 33.33% 66.66%,#f4f5f8 66.66% 83.33%,#a51931 83.33%);box-shadow:0 0 0 1px rgba(20,33,61,.2)}
 </style>
 </head>
 <body>
 <div id="viewport"><div id="stage">
+<svg id="suntrack" viewBox="0 0 1600 900" width="1600" height="900"><path d="M1470,60.0 L1455,59.1 L1440,58.1 L1425,57.2 L1410,56.3 L1395,55.3 L1380,54.4 L1365,53.5 L1350,52.7 L1335,51.8 L1320,51.0 L1305,50.2 L1290,49.4 L1275,48.7 L1260,48.0 L1245,47.3 L1230,46.6 L1215,46.0 L1200,45.4 L1185,44.9 L1170,44.4 L1155,44.0 L1140,43.6 L1125,43.2 L1110,42.9 L1095,42.6 L1080,42.4 L1065,42.2 L1050,42.1 L1035,42.0 L1020,42.0 L1005,42.0 L990,42.1 L975,42.2 L960,42.4 L945,42.6 L930,42.9 L915,43.2 L900,43.6 L885,44.0 L870,44.4 L855,44.9 L840,45.4 L825,46.0 L810,46.6 L795,47.3 L780,48.0 L765,48.7 L750,49.4 L735,50.2 L720,51.0 L705,51.8 L690,52.7 L675,53.5 L660,54.4 L645,55.3 L630,56.3 L615,57.2 L600,58.1 L585,59.1 L570,60.0" fill="none" stroke="#e4572e" stroke-width="1.5" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="1470" cy="60" r="3" fill="#e4572e"/><circle cx="570" cy="60" r="3" fill="#e4572e"/></svg>
 <div id="sun" class="st-soft"><div class="orbit2"></div><div class="orbit"></div><div class="disc"></div></div>
 <div id="world">
 
@@ -383,14 +391,14 @@ body.presenter #pv{display:block;color:#f3ebdd}
 </section>
 
 <!-- 2 HOOK -->
-<section class="frame" data-ch="0" data-title="34 °C. How hot does it feel?" data-sun="1180 470 .75 soft" data-sunfix="1" data-steps="5" data-fn="hook">
-  <h2>34 &deg;C outside.<br><em>How hot does it feel?</em></h2><div class="bar"></div>
+<section class="frame" data-ch="0" data-title="34 °C. How hot does it feel?" data-sun="1180 470 .75 soft" data-sunfix="1" data-steps="4" data-fn="hook">
+  <h2><em>How hot does it feel?</em></h2><div class="bar"></div>
   <div class="hk">
     <div class="hkt" id="hkTemp"><svg class="ico" viewBox="0 0 40 80" width="40" height="80"><rect x="13" y="4" width="14" height="52" rx="7" fill="none" stroke="#14213d" stroke-width="3"/><circle cx="20" cy="64" r="12" fill="#e4572e" stroke="#14213d" stroke-width="3"/><rect x="17.5" y="24" width="5" height="36" fill="#e4572e"/></svg><div><div class="tv">34 &deg;C</div><div class="cap">Air temperature</div></div></div>
     <div class="hkh" id="hkHum"><svg class="ico" viewBox="0 0 40 56" width="40" height="56"><path d="M20 3 C20 3 5 22 5 34 a15 15 0 0 0 30 0 C35 22 20 3 20 3 Z" fill="#2f5bd3" fill-opacity=".18" stroke="#2f5bd3" stroke-width="3"/></svg><div><div class="cap">Humidity</div><div class="big" id="humNum">40%</div><div class="humline"><b id="humBar" style="width:40%"></b></div></div></div>
   </div>
   <div class="feels" id="feels"><div class="fl">Feels like</div><div class="fn" id="feelsNum">35</div><div class="fc" id="feelsCat">Extreme Caution</div></div>
-  <aside class="notes"><ul><li>Press 1: the temperature shrinks and humidity appears (40%). Press 2: the sun shows how it feels: 35 &deg;C. Presses 3 to 5: humidity 50, 60, 70%; the sun grows and darkens: 38, 42 (Danger), 47.</li><li>Same thermometer every time. Humid air stops sweat from cooling you; that is the heat index, the measure PAGASA warns on.</li></ul></aside>
+  <aside class="notes"><ul><li>Press 1: the temperature shrinks and humidity appears (40%). Press 2: the sun shows how it feels: 35 &deg;C. Presses 3 and 4: humidity 60 and 70%; the sun grows and darkens: 42 (Danger), 47.</li><li>Same thermometer every time. Humid air stops sweat from cooling you; that is the heat index, the measure PAGASA warns on.</li></ul></aside>
 </section>
 
 <!-- 3 PROBLEM -->
@@ -479,8 +487,8 @@ body.presenter #pv{display:block;color:#f3ebdd}
 <section class="frame" data-ch="2" data-title="Where" data-bdcc="Spark SQL &middot; groupBy" data-sun="1530 110 .38 hot" data-steps="1" data-fn="where">
   <h2>Southeast Asia is one of <em>the world's heat hotspots</em></h2><div class="bar"></div>
   <div class="row" style="margin-top:36px;gap:56px;align-items:flex-start">
-    <div style="flex:1.55"><img src="assets/station_map_t.png" alt="Share of Danger days per station" style="width:100%"></div>
-    <div style="flex:.85"><div class="cap">Days at Danger, top 10 countries</div><div id="ch-countries" style="margin-top:14px"></div></div>
+    <div style="flex:1.05;background:#fff;padding:14px;border:1px solid var(--line)"><img src="assets/station_map.png" alt="Share of Danger days per station" style="width:100%;display:block"></div>
+    <div style="flex:1"><div class="cap">Days at Danger, top 10 countries</div><div id="ch-countries" style="margin-top:14px"></div></div>
   </div>
   <aside class="notes"><ul><li>Each dot on the map is a station; redder means more Danger days. Hot belts: the Gulf, South Asia, West Africa, Central America and mainland Southeast Asia.</li><li>Next highlights Southeast Asia: Cambodia, Thailand and Malaysia in the world's top 7, Laos 10th.</li></ul></aside>
 </section>
@@ -540,7 +548,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <h2 id="modelTitle">Default cutoff: <em>most alerts were false</em></h2><div class="bar"></div>
   <div class="row" style="margin-top:22px;gap:50px;flex:1">
     <div style="flex:2.2"><div id="ch-model"></div></div>
-    <div style="flex:1;padding-top:44px" id="modelSide"></div>
+    <div style="flex:1;padding-top:44px;padding-left:56px" id="modelSide"></div>
   </div>
   <aside class="notes"><ul><li>Precision: alerts that were right. Recall: Danger days caught. F1: the balance. Default cutoff: 98% of Danger days caught but only 1 alert in 3 right.</li><li>Next: cutoff tuned on 2023 only (0.95). Next: Southeast Asia, GBT F1 0.70 vs baseline 0.68: 72% caught, 69% of alerts right.</li></ul></aside>
 </section>
@@ -593,7 +601,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
 </section>
 
 <!-- 23 LIMITS -->
-<section class="frame" data-ch="4" data-title="Honest limits" data-sun="1500 820 .55 set" data-steps="1">
+<section class="frame nolines" data-ch="4" data-title="Honest limits" data-sun="1500 820 .55 set" data-steps="1">
   <h2>Two years show a change, <em>not yet a trend</em></h2><div class="bar"></div>
   <div class="cols">
     <div class="b in"><div class="cap">Limits</div><ul class="lst"><li>Two years<span>2024 was an unusually hot year</span></li><li>Airport stations<span>mostly airports and lowlands</span></li><li>Our heat index<span>not PAGASA's official values</span></li></ul></div>
@@ -694,7 +702,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
 
 <section class="frame" data-ch="5" data-title="Real days, real alerts" data-sun="1500 800 .4 hide" data-backup="1" data-steps="2" data-fn="realdays">
   <h2>Caught in April, <em>missed a jump in May</em></h2><div class="bar"></div>
-  <div id="realdays" style="margin-top:30px"></div>
+  <div id="realdays" style="margin-top:12px"></div>
   <aside class="notes"><ul><li>Real 2024 test days, Philippine stations, tuned GBT. 1: Metro Manila (NAIA), 22 April: 42.0 today, alert, 44.8 tomorrow. Caught.</li><li>2: Quezon City, 24 April: 41.7 today, score 0.943, just under the 0.95 cutoff, no alert; tomorrow 41.0. Correct.</li><li>3: Metro Manila, 26 May: 31.2 today, no alert, then 42.3 tomorrow. Missed: nothing in today's data warned of the jump. That is why weather forecasts are our next step.</li></ul></aside>
 </section>
 <section class="frame" data-ch="5" data-title="All model results" data-sun="1500 800 .4 hide" data-backup="1">
@@ -808,9 +816,9 @@ frames.forEach(function(f,i){if(i===0||$(".cv",f))return;var h=$("h2",f),ey=docu
 
 /* ---------- the sun travels east (right) to west (left) across the talk ---------- */
 (function(){var arc=main.filter(function(f){return !f.dataset.sunfix});var n=arc.length;
-  arc.forEach(function(f,k){var p=n>1?k/(n-1):0,x=1480-p*1360,y=-40-40*Math.sin(Math.PI*p),st=p<.25?"soft":p<.55?"hot":p<.8?"danger":"set";
-    f.dataset.sun=x.toFixed(0)+" "+y.toFixed(0)+" .45 "+st})})();
-frames.forEach(function(f){if(!f.dataset.bdcc)return;var c=document.createElement("div");c.className="bdcc";c.innerHTML="<b>BDCC</b>"+f.dataset.bdcc;f.appendChild(c)});
+  arc.forEach(function(f,k){var p=n>1?k/(n-1):0,x=1470-p*900,y=60-18*Math.sin(Math.PI*p),st=p<.25?"soft":p<.55?"hot":p<.8?"danger":"set";
+    f.dataset.sun=x.toFixed(0)+" "+y.toFixed(0)+" .19 "+st})})();
+frames.forEach(function(f){if(!f.dataset.bdcc||true)return;var c=document.createElement("div");c.className="bdcc";c.innerHTML="<b>BDCC</b>"+f.dataset.bdcc;f.appendChild(c)});
 
 /* ---------- layout: the slides sit on one spiral that ends at the answer ---------- */
 var C=2000/(2*Math.PI),RIN=2150,STEP=2100,POS=new Array(frames.length);
@@ -844,7 +852,7 @@ function moveCam(to,instant,dur){if(anim){anim.cancel();anim=null}var from=cam;c
   anim=world.animate([{transform:T(from)},{transform:T(mid),offset:.5},{transform:T(to)}],{duration:dur,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"});
   anim.onfinish=function(){world.style.transform=T(to);anim=null}}
 var overview=false;
-function showAll(){overview=true;var xs=[],ys=[];for(var i=0;i<nMain;i++){xs.push(POS[i].x);ys.push(POS[i].y)}
+function showAll(){overview=true;$("#suntrack").classList.remove("on");var xs=[],ys=[];for(var i=0;i<nMain;i++){xs.push(POS[i].x);ys.push(POS[i].y)}
   var x0=Math.min.apply(0,xs)-900,x1=Math.max.apply(0,xs)+900,y0=Math.min.apply(0,ys)-650,y1=Math.max.apply(0,ys)+550;
   world.classList.add("all");frames.forEach(function(f){f.style.opacity=f.dataset.backup?"":"1"});$("#hud").style.opacity=0;
   moveCam({x:(x0+x1)/2,y:(y0+y1)/2,s:Math.min(1600/(x1-x0),900/(y1-y0))},false,2600)}
@@ -852,7 +860,7 @@ function leaveAll(){if(!overview)return;overview=false;world.classList.remove("a
 
 /* ---------- sun ---------- */
 function setSun(spec,instant){var p=spec.split(" ");sunEl.className=(instant?"notrans ":"")+"st-"+(p[3]||"soft");
-  sunEl.style.transform="translate("+p[0]+"px,"+p[1]+"px) scale("+p[2]+")";if(instant){void sunEl.offsetWidth;sunEl.classList.remove("notrans")}}
+  sunEl.style.transform="translate("+p[0]+"px,"+p[1]+"px) scale("+p[2]+")";sunEl.classList.toggle("tiny",+p[2]<.3);if(instant){void sunEl.offsetWidth;sunEl.classList.remove("notrans")}}
 function sunColor(st){["soft","hot","danger","set","hide"].forEach(function(k){sunEl.classList.toggle("st-"+k,k===st)})}
 
 /* ---------- builds ---------- */
@@ -870,7 +878,7 @@ function clearTimers(){timers.forEach(clearTimeout);timers=[];if(arcRAF){cancelA
 function countTo(el,to,dur,dec){var from=parseFloat(el.dataset.v||to-3),st=performance.now();el.dataset.v=to;
   (function stp(n){var k=Math.min(1,(n-st)/dur),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec);if(k<1)requestAnimationFrame(stp)})(st)}
 
-FN.hook={step:function(f,s){var hs=[40,40,40,50,60,70][s],hi=heatIndex(34,hs),c=catOf(hi);
+FN.hook={step:function(f,s){var hs=[40,40,40,60,70][s],hi=heatIndex(34,hs),c=catOf(hi);
   $("#hkTemp").classList.toggle("small",s>=1);$("#hkHum").classList.toggle("in",s>=1);$("#feels").classList.toggle("in",s>=2);
   $("#humNum").textContent=hs+"%";$("#humBar").style.width=hs+"%";
   if(s>=2){countTo($("#feelsNum"),hi,700,0);$("#feelsCat").textContent=CATN[c];$("#feels").classList.toggle("danger",c>=3)}
@@ -894,23 +902,23 @@ function chartFunnel(){var host=$("#ch-funnel"),rows=D.filtering,W=840,rh=48,gap
 }
 
 var whereHi=false;
-function chartCountries(){var host=$("#ch-countries"),rows=D.countries,W=500,lw=230,vw=82,rh=26,gap=16,H=rows.length*(rh+gap),s=mk(host,W,H),x0=lw,x1=W-vw,sxf=function(v){return x0+v/36*(x1-x0)};
+function chartCountries(){var host=$("#ch-countries"),rows=D.countries,W=640,lw=260,vw=96,rh=34,gap=17,H=rows.length*(rh+gap),s=mk(host,W,H),x0=lw,x1=W-vw,sxf=function(v){return x0+v/36*(x1-x0)};
   rows.forEach(function(r,i){var sea={CB:1,TH:1,MY:1,LA:1}[r[0]],y=i*(rh+gap),g=E("g",{"class":(whereHi&&!sea)?"dimmed":"undim"},s);
-    E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(sea&&whereHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":20},g,r[1]);
+    E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(sea&&whereHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":23},g,r[1]);
     E("rect",{x:x0,y:y,width:sxf(r[2])-x0,height:rh,fill:sea&&whereHi?RED:DIMC,"class":"g",style:"transition-delay:"+(i*50)+"ms"},g);
     E("text",{x:sxf(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central"},g,r[2].toFixed(1)+"%")})}
 FN.where={step:function(f,s){whereHi=s>=1;chartCountries();grow(f)}};
 
 var trendMode=0;
 function r1(v){return (Math.round(v*10+1e-6)/10).toFixed(1)}
-function chartSea(){var host=$("#ch-sea"),rows=D.sea,W=860,lw=170,vw=150,s,x0=lw,x1=W-vw,sxf;
+function chartSea(){var host=$("#ch-sea"),rows=D.sea,W=860,lw=170,vw=150,s,x0=lw,x1=W-vw,sxf;host.style.marginTop="0px";
   if(!trendMode){var rh=26,inn=4,gap=24,grp=rh*2+inn,H=rows.length*(grp+gap);s=mk(host,W,H);sxf=function(v){return x0+v/34*(x1-x0)};
     rows.forEach(function(r,i){var y=i*(grp+gap);E("text",{x:x0-16,y:y+grp/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":22},s,r[1]);
       E("rect",{x:x0,y:y,width:sxf(r[2])-x0,height:rh,fill:BLUE,"class":"g",style:"transition-delay:"+(i*60)+"ms"},s);
       E("rect",{x:x0,y:y+rh+inn,width:sxf(r[3])-x0,height:rh,fill:RED,"class":"g",style:"transition-delay:"+(i*60+150)+"ms"},s);
       E("text",{x:sxf(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central",fill:BLUE},s,r1(r[2])+"%"+(i?"":"  2023"));
       E("text",{x:sxf(r[3])+8,y:y+rh+inn+rh/2,"class":"val fade","dominant-baseline":"central",fill:RED},s,r1(r[3])+"%"+(i?"":"  2024"))})}
-  else{var rh2=38,gap2=32,srt=rows.slice().sort(function(a,b){return (b[3]-b[2])-(a[3]-a[2])}),H2=srt.length*(rh2+gap2);s=mk(host,W,H2);sxf=function(v){return x0+v/12*(x1-x0)};
+  else{host.style.marginTop="-28px";var rh2=42,gap2=30,srt=rows.slice().sort(function(a,b){return (b[3]-b[2])-(a[3]-a[2])}),H2=srt.length*(rh2+gap2);s=mk(host,W,H2);sxf=function(v){return x0+v/12*(x1-x0)};
     srt.forEach(function(r,i){var y=i*(rh2+gap2),d=r[3]-r[2];E("text",{x:x0-16,y:y+rh2/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":22},s,r[1]);
       E("rect",{x:x0,y:y,width:sxf(d)-x0,height:rh2,fill:i?"rgba(228,87,46,.55)":RED,"class":"g",style:"transition-delay:"+(i*60)+"ms"},s);
       E("text",{x:sxf(d)+12,y:y+rh2/2,"class":"val fade","dominant-baseline":"central"},s,"+"+d.toFixed(1)+" pts")});
@@ -930,12 +938,12 @@ function chartMonths(){var host=$("#ch-months"),W=880,H=520,m={l:70,r:90,t:50,b:
     var ya=ys(a[11]),yb=ys(b[11]),mid=(ya+yb)/2,hi=Math.max(14,Math.abs(ya-yb)/2),ly=name==="2024"?(yb<=ya?mid-hi:mid+hi):(ya<yb?mid-hi:mid+hi);
     E("text",{x:xs(11)+12,y:ly,"class":"val fade","dominant-baseline":"central",fill:col},s,name)}
   line(a,BLUE,2,"2023");line(b,RED,3.5,"2024");
-  var pk=monScope==="SEA"?3:5;note(s,xs(pk),ys(b[pk]),monScope==="SEA"?-70:60,-40,monScope==="SEA"?"April 51.8%":"June 39.0%",true,monScope==="SEA"?"end":"start");
+  var pk=monScope==="SEA"?3:5;note(s,xs(pk),ys(b[pk]),monScope==="SEA"?70:60,monScope==="SEA"?-30:-40,monScope==="SEA"?"April 51.8%":"June 39.0%",true,"start");
   $("#monSide").innerHTML=MSIDE[monScope];
   $("#monTitle").innerHTML=monScope==="SEA"?"April 2024: <em>half the region</em> at Danger":"In the Philippines, <em>June stays dangerous</em>"}
 FN.months={step:function(f,s){var sc=s>=1?"PH":"SEA";if(sc!==monScope||!f.dataset.drawn){monScope=sc;chartMonths();grow(f);f.dataset.drawn=1}}};
 
-var HZ=740,AX0=200,AX1=1400,PEAK=360,BASE=720;
+var HZ=740,AX0=200,AX1=1400,PEAK=520,BASE=720;
 function arcPt(h){var t=(h-6)/12;return {x:AX0+t*(AX1-AX0),y:HZ-(HZ-PEAK)*Math.sin(Math.PI*t)}}
 function drawHours(){var host=$("#ch-hours"),s=mk(host,1600,900),d="";
   for(var h=6;h<=18;h+=.25){var p=arcPt(h);d+=(d?"L":"M")+p.x+","+p.y}
@@ -943,7 +951,7 @@ function drawHours(){var host=$("#ch-hours"),s=mk(host,1600,900),d="";
   E("rect",{id:"hwin",x:arcPt(11.5).x,y:BASE-150,width:arcPt(16.5).x-arcPt(11.5).x,height:185,fill:"rgba(228,87,46,.07)",opacity:0,style:"transition:opacity .8s"},s);
   for(var hh=6;hh<=18;hh++){var q=arcPt(hh),v=D.hourDanger[hh],bh=v/13*190;
     E("text",{x:q.x,y:BASE+28,"class":"tick","text-anchor":"middle"},s,(hh<10?"0":"")+hh+":00");
-    E("rect",{id:"hb"+hh,x:q.x-26,y:BASE-bh,width:52,height:Math.max(bh,.5),fill:v>=8?RED:v>=2?"rgba(228,87,46,.5)":DIMC,opacity:0,style:"transition:opacity .4s"},s);
+    E("rect",{id:"hb"+hh,x:q.x-26,y:BASE-bh,width:52,height:Math.max(bh,.5),fill:v>=8?RED:v>=2?"#eba083":v>=1?"#c9c3ba":DIMC,opacity:0,style:"transition:opacity .4s"},s);
     E("text",{id:"hv"+hh,x:q.x,y:BASE-bh-9,"class":"val","text-anchor":"middle",opacity:0,style:"transition:opacity .4s"},s,v.toFixed(1)+"%")}
   E("line",{x1:104,x2:1496,y1:BASE,y2:BASE,"class":"axis"},s);
   E("text",{id:"sunlab",x:0,y:0,"class":"val","text-anchor":"middle",opacity:0},s,"")}
@@ -1029,18 +1037,18 @@ function chartCal(){var host=$("#ch-cal"),W=1392,lw=250,cw=(W-lw)/12,ch=52,s=mk(
       E("text",{x:lw+i*cw+cw/2,y:y+ch/2,"text-anchor":"middle","dominant-baseline":"central",style:"font-family:Mono;font-size:20px;font-weight:500",fill:v>30?"#fff6ea":INK,"class":"fade"},s,v<1?"<1":Math.round(v)+"%")})})}
 
 /* the BDCC tools spin out from the cluster (centrifugal) */
-var CF=[["Cloud storage","Amazon S3","96.9 GiB, read in place",104,240],["Elastic compute","Amazon EMR","4 nodes, 12 worker cores",1192,240],
-  ["Distributed data","Spark DataFrames","260.8 M rows",104,460],["Columnar storage","Parquet","parsed once, 67 min",1192,460],
-  ["Robust parsing","ANSI and try_","1 bad report caught",104,640],["Spark SQL","Cross-check","same answers",1192,640],
-  ["Window functions","lag and lead","13 daily clues",470,735],["Spark MLlib","Pipelines","F1 0.70",830,735]];
+var CF=[["Cloud storage","Amazon S3","96.9 GiB, read in place",104,240],["Elastic compute","Amazon EMR","4 nodes, 12 worker cores",1156,240],
+  ["Distributed data","Spark DataFrames","260.8 M rows",104,460],["Columnar storage","Parquet","parsed once, 67 min",1156,460],
+  ["Robust parsing","ANSI and try_","1 bad report caught",104,640],["Spark SQL","Cross-check","same answers",1156,640],
+  ["Window functions","lag and lead","13 daily clues",450,712],["Spark MLlib","Pipelines","F1 0.70",810,712]];
 (function(){var host=$("#cf"),s=$("#cfsvg"),df=E("defs",{},s),mkr=E("marker",{id:"ah",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:9,markerHeight:9,orient:"auto-start-reverse"},df);
   E("path",{d:"M1,1 L9,5 L1,9",fill:"none",stroke:INK,"stroke-width":1.5},mkr);
   CF.forEach(function(c,i){var at=i<2?0:Math.ceil((i-1)/2),ax,ay;
-    if(c[4]>=720){ax=c[3]+150;ay=c[4]-14}else if(c[3]<800){ax=c[3]+316;ay=c[4]+40}else{ax=c[3]-14;ay=c[4]+40}
+    if(c[4]>=700){ax=c[3]+170;ay=c[4]-14}else if(c[3]<800){ax=c[3]+356;ay=c[4]+40}else{ax=c[3]-14;ay=c[4]+40}
     var dx=ax-800,dy=ay-520,L=Math.sqrt(dx*dx+dy*dy),sx=800+dx/L*172,sy=520+dy/L*172;
     var ln=E("line",{x1:sx,y1:sy,x2:ax,y2:ay,stroke:INK,"stroke-width":1.5,"stroke-dasharray":"6 6","marker-end":"url(#ah)","class":"b"},s);
     E("circle",{cx:sx,cy:sy,r:4,fill:RED},s);
-    var d=document.createElement("div");d.className="spoke b";d.style.left=c[3]+"px";d.style.top=c[4]+"px";if(c[4]>=720)d.style.textAlign="center";else if(c[3]<800)d.style.textAlign="right";
+    var d=document.createElement("div");d.className="spoke b";d.style.left=c[3]+"px";d.style.top=c[4]+"px";if(c[4]>=700)d.style.textAlign="center";else if(c[3]<800)d.style.textAlign="right";
     d.innerHTML='<div class="n">'+c[0]+'</div><h3>'+c[1]+'</h3><div class="k">'+c[2]+'</div>';host.appendChild(d);
     if(!at){ln.dataset.init=1;d.dataset.init=1;d.classList.add("in");ln.classList.add("in")}else{ln.dataset.at=at;d.dataset.at=at}})})();
 FN.bdcc={step:function(f,s){reveal(f,s)}};
@@ -1082,7 +1090,7 @@ function notes(i){var n=$("aside.notes",frames[i]);return '<div style="font-fami
 function go(i,s,opt){opt=opt||{};i=Math.max(0,Math.min(frames.length-1,i));var changed=i!==cur||opt.force||overview;leaveAll();
   if(changed)clearTimers();cur=i;step=s==null?0:s;var f=frames[i];
   frames.forEach(function(x,j){x.classList.toggle("on",j===i)});
-  if(changed){moveCam({x:POS[i].x,y:POS[i].y,s:1},opt.instant);setSun(f.dataset.sun,opt.instant);
+  if(changed){moveCam({x:POS[i].x,y:POS[i].y,s:1},opt.instant);setSun(f.dataset.sun,opt.instant);$("#suntrack").classList.toggle("on",!f.dataset.sunfix&&!f.dataset.backup);
     var fn=FN[f.dataset.fn];if(fn&&fn.enter)later(function(){fn.enter(f)},opt.instant?0:900);
     later(function(){grow(f)},opt.instant?0:800);
     $$(".b",f).forEach(function(b){if(!b.dataset.init)b.classList.remove("in")});
