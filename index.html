@@ -401,8 +401,8 @@ body.presenter #pv{display:block;color:#f3ebdd}
     <div class="prob b"><div class="big">7,188 <span class="unit">schools</span></div><div class="lab">Philippine schools off face-to-face classes</div><div class="w">25 APR 2024</div></div>
     <div class="prob b"><div class="big">26 <span class="unit">alerts</span></div><div class="lab">alerts on the Luzon power grid</div><div class="w">APR TO MAY 2024</div></div>
   </div>
-  <div class="punch b">Everyone found out <em>the same morning.</em></div>
-  <aside class="notes"><ul><li>Next reveals each cost: health, school and work time, power. Sources: The Nation Thailand, Manila Bulletin, Department of Energy.</li><li>Punchline: decisions are made that morning. A one-day warning is the gap we fill. Also: PAGASA recorded a 53 °C heat index in Iba, Zambales on 28 April 2024.</li></ul></aside>
+  <div class="punch b">Everyone found out <em>on the day itself.</em></div>
+  <aside class="notes"><ul><li>Next reveals each cost: health, school and work time, power. Sources: The Nation Thailand, Manila Bulletin, Department of Energy.</li><li>Punchline: decisions are made on the day itself. A one-day warning is the gap we fill. Also: PAGASA recorded a 53 °C heat index in Iba, Zambales on 28 April 2024.</li></ul></aside>
 </section>
 
 <!-- 4 QUESTIONS -->
@@ -435,9 +435,9 @@ body.presenter #pv{display:block;color:#f3ebdd}
 
 <!-- 6 PIPELINE -->
 <section class="frame" data-ch="1" data-title="The pipeline" data-bdcc="Spark DataFrames &middot; Parquet" data-sun="1530 110 .38 soft" data-fn="pipe">
-  <h2>Parsing once made <em>every later step take minutes</em></h2><div class="bar"></div>
+  <h2>Parsing once <em>saved an hour on every rerun</em></h2><div class="bar"></div>
   <div class="pipe" id="pipe"><div class="rail"></div><div class="fill" id="pipefill"></div></div>
-  <aside class="notes"><ul><li>The stages light up by themselves. Key idea: parse the raw text once (67 minutes), save Parquet, and every later step takes minutes.</li><li>12 worker cores on EMR read straight from S3; no download to a laptop.</li></ul></aside>
+  <aside class="notes"><ul><li>The stages light up by themselves. Key idea: parse the raw text once (67 minutes) and save Parquet, so no rerun pays that hour again.</li><li>12 worker cores on EMR read straight from S3; no download to a laptop.</li></ul></aside>
 </section>
 
 <!-- 6b HEAT INDEX (3 slides) -->
@@ -454,14 +454,14 @@ body.presenter #pv{display:block;color:#f3ebdd}
 </section>
 
 <section class="frame" data-ch="1" data-title="Heat index 2: the formula" data-bdcc="Spark column arithmetic" data-fn="hseq" data-sun="0 0 .3 soft">
-  <h2>PAGASA's formula <em>turns them into a heat index</em></h2><div class="bar"></div>
+  <h2>The formula PAGASA uses <em>turns them into a heat index</em></h2><div class="bar"></div>
   <div class="hseq" data-arrows="b">
     <svg class="harr" width="1392" height="560"></svg>
     <div class="hb" style="left:0px;top:0px"><div class="hn">Step 04</div><h4>Simple heat index</h4><div class="fx">HI<sub>s</sub> = 0.5 [T<sub>F</sub> + 61 + 1.2(T<sub>F</sub> &minus; 68)<br>&nbsp;&nbsp;&nbsp;&nbsp;+ 0.094 &middot; RH]</div></div>
     <div class="hb dec" style="left:732px;top:0px"><div class="hn">Check</div><h4>(HI<sub>s</sub> + T<sub>F</sub>) / 2 &lt; 80 &deg;F ?</h4><div class="fx">yes: keep HI<sub>s</sub> (cool day)<br>no: use the full regression</div></div>
     <div class="hb wide" style="left:0px;top:290px"><div class="hn">Step 05 &middot; Rothfusz regression, used by PAGASA</div><h4>HI = &minus;42.379 + 2.049 T<sub>F</sub> + 10.143 RH &minus; 0.2248 T<sub>F</sub>RH</h4><div class="fx">&minus; 0.00684 T<sub>F</sub><sup>2</sup> &minus; 0.0548 RH<sup>2</sup> + 0.00123 T<sub>F</sub><sup>2</sup>RH + 0.00085 T<sub>F</sub>RH<sup>2</sup> &minus; 0.000002 T<sub>F</sub><sup>2</sup>RH<sup>2</sup></div></div>
   </div>
-  <aside class="notes"><ul><li>A simple formula first. On warm days (average of it and the temperature at 80 &deg;F or more) we use the full Rothfusz regression from the US National Weather Service, the same one PAGASA uses (about &plusmn;1.3 &deg;C).</li><li>We left out two tiny NWS adjustments; near 42 &deg;C they change the result by at most 0.3 &deg;C.</li></ul></aside>
+  <aside class="notes"><ul><li>A simple formula first. On warm days (average of it and the temperature at 80 &deg;F or more) we use the full Rothfusz regression from the US National Weather Service, the same one PAGASA uses (about &plusmn;1.3 &deg;C).</li><li>We left out two small NWS adjustments: the humid one changes the result by at most 0.3 &deg;C wherever it reaches 42 &deg;C, and very dry air is rare here.</li></ul></aside>
 </section>
 
 <section class="frame" data-ch="1" data-title="Heat index 3: daily level" data-bdcc="groupBy and agg per station-day" data-fn="hseq" data-sun="0 0 .3 soft">
@@ -487,7 +487,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
 
 <!-- 9 TREND -->
 <section class="frame" data-ch="2" data-title="2023 vs 2024" data-bdcc="Spark SQL cross-check" data-sun="1530 110 .38 hot" data-steps="2" data-fn="trend">
-  <h2>Every Southeast Asian country <em>got worse in 2024</em></h2><div class="bar"></div>
+  <h2>Every well-covered country <em>got worse in 2024</em></h2><div class="bar"></div>
   <div class="row" style="margin-top:34px;gap:60px;flex:1">
     <div style="flex:1.4"><div id="ch-sea"></div></div>
     <div style="flex:1;padding-top:40px" class="b">
@@ -546,36 +546,44 @@ body.presenter #pv{display:block;color:#f3ebdd}
 </section>
 
 <!-- 15 IF TODAY -->
-<section class="frame" data-ch="3" data-title="If today feels like..." data-bdcc="predictions run as an EMR step" data-sun="330 480 .9 soft" data-sunfix="1" data-steps="3" data-fn="iftoday">
-  <div style="margin-left:640px"><h2 style="font-size:54px">The hotter today, <em>the likelier a Danger day tomorrow</em></h2><div class="bar"></div></div>
-  <div id="iftoday" style="margin-left:640px;margin-top:40px"></div>
-  <div class="feels" id="feels2" style="left:330px;top:480px"><div class="fl">Today</div><div class="fn" id="todayNum">38</div><div class="fc">&deg;C heat index</div></div>
-  <aside class="notes"><ul><li>All 2024 Southeast Asian test days, grouped by today's maximum heat index. Each Next raises today: 38 to 40, 40 to 42, 42 to 44, 44 to 46 °C.</li><li>The line to say: if today feels like 40 to 42 °C, about 1 in 4 tomorrows is a Danger day; at 44 to 46 °C, about 4 in 5. The model alerts on 17% and 99.8% of those days.</li></ul></aside>
-</section>
 
-<!-- 16 REAL DAYS -->
-<section class="frame" data-ch="3" data-title="Real days, real alerts" data-sun="1500 790 .45 soft" data-steps="2" data-fn="realdays">
-  <h2>Caught in April, <em>missed after the May rain</em></h2><div class="bar"></div>
-  <div id="realdays" style="margin-top:30px"></div>
-  <aside class="notes"><ul><li>Real 2024 test days, Philippine stations, tuned GBT. 1: Manila, 22 April: 42.0 today, alert, 44.8 tomorrow. Caught.</li><li>2: Quezon City, 24 April: 41.7 today, score 0.943, just under the 0.95 cutoff, no alert; tomorrow 41.0. Correct.</li><li>3: Manila, 26 May: a rainy 31.2 day, no alert, then 42.3. Missed: the heat came back after the rain. That is why weather forecasts are our next step.</li></ul></aside>
-</section>
+
+
 
 <!-- 19 RECS -->
+<section class="frame" data-ch="3" data-title="Why today predicts tomorrow" data-bdcc="MLlib feature importances" data-sun="1500 800 .4 soft" data-steps="1" data-fn="why">
+  <h2>Today's heat index carries <em>84% of the importance</em></h2><div class="bar"></div>
+  <div class="row" style="margin-top:40px;gap:80px;align-items:center;flex:1">
+    <div id="ch-ring" style="width:380px"></div>
+    <div style="flex:1">
+      <div class="mid" style="font-size:40px">Heat waves last, so <em class="em">today predicts tomorrow</em></div>
+      <div class="b" style="margin-top:54px"><div class="big dg" style="font-size:92px">0.1%</div><div class="lab">comes from temperature alone. <span class="hl">Humidity decides.</span></div></div>
+    </div>
+  </div>
+  <aside class="notes"><ul><li>84% of feature importance is today's heat index; the 7-day mean adds 5%. That is why "tomorrow = today" is hard to beat.</li><li>The degree forecast tells the same story: 4.9% lower error than persistence (2.71 vs 2.85 °C).</li></ul></aside>
+</section>
+
+<section class="frame" data-ch="3" data-title="Alerts per city" data-bdcc="2024 alerts counted per station" data-sun="1500 800 .4 soft" data-fn="alerts">
+  <h2>Alerts work best <em>where heat lasts longest</em></h2><div class="bar"></div>
+  <div id="ch-alerts" style="margin-top:34px"></div>
+  <aside class="notes"><ul><li>Nakhon Sawan: 95% caught (192 of 203). Thai stations 85 to 94%. Malaysian coastal stations 61 to 79%: one possible reason, which our data cannot test, is that sea breezes and showers break hot spells more often.</li></ul></aside>
+</section>
+
 <section class="frame" data-ch="4" data-title="So what" data-sun="1500 800 .5 set" data-steps="4" data-fn="recs">
   <h2>Plan for April to June; <em>protect 12:00 to 16:00</em></h2><div class="bar"></div>
   <div id="ch-cal" style="margin-top:28px"></div>
   <div class="recs">
     <div class="rec b"><div class="cap">Schools</div><p>Plan April to June; PE before 09:00</p></div>
-    <div class="rec b"><div class="cap">Outdoor workers</div><p>Farm and construction crews rest 12:00 to 16:00</p></div>
+    <div class="rec b"><div class="cap">Outdoor workers</div><p>Farm and construction work moved out of 12:00 to 16:00</p></div>
     <div class="rec b"><div class="cap">Power grid</div><p>Reserves for April and May afternoons</p></div>
     <div class="rec b"><div class="cap">Each user</div><p>Hospitals set a low cutoff, factories a high one</p></div>
   </div>
-  <aside class="notes"><ul><li>The calendar: share of days at Danger by month. Each Next adds one recommendation.</li><li>Outdoor workers: farmers, construction crews, riders and vendors carry the most risk; move heavy work to the morning. Schools: announce class shifts the evening before. Hospitals set the cutoff low to miss nothing; factories high to cut false alarms.</li></ul></aside>
+  <aside class="notes"><ul><li>The calendar: share of days at Danger by month. Each Next adds one recommendation.</li><li>Outdoor workers: agriculture and construction are hit hardest (ILO); move heavy work out of 12:00 to 16:00. Schools: announce class shifts the evening before. Hospitals set the cutoff low to miss nothing; factories high to cut false alarms.</li></ul></aside>
 </section>
 
 <!-- 20 BDCC: centrifugal -->
 <section class="frame" data-ch="4" data-title="What BDCC made possible" data-sun="1530 110 .38 set" data-steps="3" data-fn="bdcc">
-  <h2>None of this <em>fits on a laptop</em></h2><div class="bar"></div>
+  <h2>Twelve cores <em>shared the 97 GiB read</em></h2><div class="bar"></div>
   <div class="cf" id="cf">
     <svg id="cfsvg" width="1600" height="900" style="position:absolute;left:0;top:0;overflow:visible"></svg>
     <div class="ring"></div>
@@ -588,10 +596,10 @@ body.presenter #pv{display:block;color:#f3ebdd}
 <section class="frame" data-ch="4" data-title="Honest limits" data-sun="1500 820 .55 set" data-steps="1">
   <h2>Two years show a change, <em>not yet a trend</em></h2><div class="bar"></div>
   <div class="cols">
-    <div class="b in"><div class="cap">Limits</div><ul class="lst"><li>Two years<span>2024 may be partly El Ni&ntilde;o</span></li><li>Airport stations<span>mostly lowlands and cities</span></li><li>Our heat index<span>not PAGASA's official values</span></li></ul></div>
+    <div class="b in"><div class="cap">Limits</div><ul class="lst"><li>Two years<span>2024 was an unusually hot year</span></li><li>Airport stations<span>mostly airports and lowlands</span></li><li>Our heat index<span>not PAGASA's official values</span></li></ul></div>
     <div class="b"><div class="cap">Our future work</div><ul class="lst"><li>More years<span>NOAA's successor dataset</span></li><li>Weather forecasts<span>as extra clues for the model</span></li><li>A city alert dashboard<span>for schools and employers</span></li></ul></div>
   </div>
-  <aside class="notes"><ul><li>Say the limits before the panel does. The model only sees the past. Biggest next step: add weather forecasts as features; wind and rain could explain coastal misses.</li></ul></aside>
+  <aside class="notes"><ul><li>Say the limits before the panel does. The model only sees the past. Biggest next step: add weather forecasts as features; wind and rain might explain coastal misses.</li></ul></aside>
 </section>
 
 <!-- 24 CLOSE -->
@@ -599,7 +607,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <div class="answers">
     <div><b>Where</b><p>Mainland Southeast Asia, led by Thailand's central plains</p></div>
     <div><b>When</b><p>April to June, 12:00 to 16:00</p></div>
-    <div><b>Trend</b><p>Up in every country, 14.6% to 21.2%</p></div>
+    <div><b>Trend</b><p>Up in every well-covered country, 14.6% to 21.2%</p></div>
     <div><b>Predict</b><p>72% of Danger days caught a day ahead</p></div>
   </div>
   <div class="action b">A one-day warning is enough to <em>move a class or a work shift.</em></div>
@@ -640,7 +648,7 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <h2 style="font-size:48px">How we computed the heat index</h2><div class="bar"></div>
   <div class="cols" style="margin-top:30px;gap:60px">
     <div><ul class="lst"><li>Local solar time<span>UTC + round(longitude / 15) hours</span></li><li>Humidity<span>Magnus formula from dew point</span></li><li>Daily rule<span>8+ readings, one at 12:00 to 16:00; keep the maximum</span></li></ul></div>
-    <div><ul class="lst"><li>Heat index<span>NWS Rothfusz regression, the formula PAGASA uses (about &plusmn;1.3 &deg;C)</span></li><li>PAGASA levels<span>Caution 27, Extreme Caution 33, Danger 42, Extreme Danger 52 &deg;C</span></li><li>NWS adjustments left out<span>near 42 &deg;C they change the heat index by at most 0.3 &deg;C</span></li></ul></div>
+    <div><ul class="lst"><li>Heat index<span>NWS Rothfusz regression, the formula PAGASA uses (about &plusmn;1.3 &deg;C)</span></li><li>PAGASA levels<span>Caution 27, Extreme Caution 33, Danger 42, Extreme Danger 52 &deg;C</span></li><li>NWS adjustments left out<span>the humid one: at most 0.3 &deg;C at 42 &deg;C and above; the dry one: rare here</span></li></ul></div>
   </div>
   <aside class="notes"><ul><li>If asked about the formula or time zones.</li></ul></aside>
 </section>
@@ -655,22 +663,20 @@ body.presenter #pv{display:block;color:#f3ebdd}
 </section>
 
 <!-- 17 WHY -->
-<section class="frame" data-ch="5" data-title="Why today predicts tomorrow" data-sun="1500 800 .4 hide" data-backup="1" data-steps="1" data-fn="why">
-  <h2>Today's heat index drives <em>84% of the decision</em></h2><div class="bar"></div>
-  <div class="row" style="margin-top:40px;gap:80px;align-items:center;flex:1">
-    <div id="ch-ring" style="width:380px"></div>
-    <div style="flex:1">
-      <div class="mid" style="font-size:40px">Heat waves last, so <em class="em">today predicts tomorrow</em></div>
-      <div class="b" style="margin-top:54px"><div class="big dg" style="font-size:92px">0.1%</div><div class="lab">comes from temperature alone. <span class="hl">Humidity decides.</span></div></div>
-    </div>
-  </div>
-  <aside class="notes"><ul><li>84% of feature importance is today's heat index; the 7-day mean adds 5%. That is why "tomorrow = today" is hard to beat.</li><li>The degree forecast tells the same story: 4.9% lower error than persistence (2.71 vs 2.85 °C).</li></ul></aside>
+
+
+
+<section class="frame" data-ch="5" data-title="If today feels like..." data-backup="1" data-bdcc="predictions run as an EMR step" data-sun="330 480 .9 soft" data-sunfix="1" data-steps="3" data-fn="iftoday">
+  <div style="margin-left:640px"><h2 style="font-size:54px">The hotter today, <em>the likelier a Danger day tomorrow</em></h2><div class="bar"></div></div>
+  <div id="iftoday" style="margin-left:640px;margin-top:40px"></div>
+  <div class="feels" id="feels2" style="left:330px;top:480px"><div class="fl">Today</div><div class="fn" id="todayNum">38</div><div class="fc">&deg;C heat index</div></div>
+  <aside class="notes"><ul><li>All 2024 Southeast Asian test days, grouped by today's maximum heat index. Each Next raises today: 38 to 40, 40 to 42, 42 to 44, 44 to 46 °C.</li><li>The line to say: if today feels like 40 to 42 °C, about 1 in 4 tomorrows is a Danger day; at 44 to 46 °C, about 4 in 5. The model alerts on 17% and 99.8% of those days.</li></ul></aside>
 </section>
 
-<section class="frame" data-ch="5" data-title="Alerts per city" data-sun="1500 800 .4 hide" data-backup="1" data-fn="alerts">
-  <h2>Alerts work best <em>where heat lasts longest</em></h2><div class="bar"></div>
-  <div id="ch-alerts" style="margin-top:34px"></div>
-  <aside class="notes"><ul><li>Nakhon Sawan: 95% caught (192 of 203). Thai stations 85 to 94%. Malaysian coastal stations 61 to 79%: sea breezes and showers likely break hot spells.</li></ul></aside>
+<section class="frame" data-ch="5" data-title="Real days, real alerts" data-sun="1500 800 .4 hide" data-backup="1" data-steps="2" data-fn="realdays">
+  <h2>Caught in April, <em>missed a jump in May</em></h2><div class="bar"></div>
+  <div id="realdays" style="margin-top:30px"></div>
+  <aside class="notes"><ul><li>Real 2024 test days, Philippine stations, tuned GBT. 1: Metro Manila (NAIA), 22 April: 42.0 today, alert, 44.8 tomorrow. Caught.</li><li>2: Quezon City, 24 April: 41.7 today, score 0.943, just under the 0.95 cutoff, no alert; tomorrow 41.0. Correct.</li><li>3: Metro Manila, 26 May: 31.2 today, no alert, then 42.3 tomorrow. Missed: nothing in today's data warned of the jump. That is why weather forecasts are our next step.</li></ul></aside>
 </section>
 <section class="frame" data-ch="5" data-title="All model results" data-sun="1500 800 .4 hide" data-backup="1">
   <h2 style="font-size:48px">All results on the 2024 test year</h2><div class="bar"></div><div id="tb-models"></div>
@@ -687,21 +693,20 @@ body.presenter #pv{display:block;color:#f3ebdd}
   <aside class="notes"><ul><li>Section 9 of the analysis notebook, run as an EMR step.</li></ul></aside>
 </section>
 <section class="frame" data-ch="5" data-title="How we got here" data-sun="1500 800 .4 hide" data-backup="1" data-steps="1" data-fn="process">
-  <h2>From proposal to result, <em>only the cluster region changed</em></h2><div class="bar"></div>
+  <h2>How we <em>got here</em></h2><div class="bar"></div>
   <div class="tline" id="tline">
     <div class="tstep"><div class="d">01</div><div class="h">Pick heat</div><div class="x">real 2024 impact</div></div>
     <div class="tstep"><div class="d">02</div><div class="h">Size the data</div><div class="x">96.9 GiB</div></div>
-    <div class="tstep"><div class="d">03</div><div class="h">Proposal</div><div class="x">28 November</div></div>
+    <div class="tstep"><div class="d">03</div><div class="h">Proposal</div><div class="x">question and data</div></div>
     <div class="tstep"><div class="d">04</div><div class="h">Ingest once</div><div class="x">CSV to Parquet</div></div>
     <div class="tstep"><div class="d">05</div><div class="h">Explore</div><div class="x">gaps had causes</div></div>
     <div class="tstep turn"><div class="d">06</div><div class="h">Model, fix</div><div class="x">tuned on 2023</div></div>
     <div class="tstep"><div class="d">07</div><div class="h">Check</div><div class="x">Spark SQL</div></div>
   </div>
   <div class="kc b">
-    <div><b>Kept from the proposal</b><span>Question, data, 42 &deg;C, three models</span></div>
-    <div><b>Changed</b><span>Cluster in Sydney, not us-east-1</span></div>
+    <div><b>Changed from the proposal</b><span>Cluster in Sydney, not us-east-1</span></div>
   </div>
-  <aside class="notes"><ul><li>The timeline fills by itself. Turning point: step 6, the first models over-alerted; we added class weights and a cutoff tuned on 2023.</li><li>Next: proposal versus final. We also reframed results as a risk calendar and a city ranking.</li></ul></aside>
+  <aside class="notes"><ul><li>The timeline fills by itself. Turning point: step 6, at the default cutoff the weighted models over-alerted; a cutoff tuned on 2023 fixed it.</li><li>Next: the one change from the proposal, the cluster region.</li></ul></aside>
 </section>
 <section class="frame" data-ch="5" data-title="Choices we weighed" data-sun="1500 800 .4 hide" data-backup="1" data-steps="2">
   <h2>Each choice <em>keeps the scores honest</em></h2><div class="bar"></div>
@@ -760,20 +765,13 @@ var D={
  types:[["FM-15","METAR aviation routine report",123789827,1.00,1.47],["FM-12","SYNOP fixed land station",73165001,3.37,5.43],["CRN05","U.S. Climate Reference Network",32564433,0.78,100.00],["FM-16","SPECI aviation special report",8982186,0.85,1.48],["SAO","Airways report",8503237,0.09,0.94],["FM-13","SHIP sea station",6282745,19.74,79.22],["FM-14","SYNOP mobile land station",5626410,10.32,15.46],["SOD","Summary of day",1312752,100,100],["SHEF","Hydrologic exchange format",431517,90.01,100],["SOM","Summary of month",25419,100,100]],
  allModels:[["0.5","All","Baseline",null,.680,.680,.680],["0.5","All","Logistic Regression",.989,.279,.980,.434],["0.5","All","Random Forest",.990,.330,.975,.493],["0.5","All","Gradient-Boosted Trees",.990,.312,.978,.473],["0.95","All","Logistic Regression",.989,.662,.694,.678],["0.95","All","Random Forest",.990,.677,.706,.691],["0.95","All","Gradient-Boosted Trees",.990,.687,.709,.698],["0.95","SEA","Baseline",null,.680,.680,.680],["0.95","SEA","Logistic Regression",.914,.688,.698,.693],["0.95","SEA","Random Forest",.919,.662,.741,.699],["0.95","SEA","Gradient-Boosted Trees",.920,.685,.721,.703]]
 };
-var DEMO={"show":["38-40","40-42","42-44","44-46"],
- "bins":{"38-40":{"days":20007,"pct":9.1,"alert":1.4,"tomorrow":39.0,"forecast":38.9},
-         "40-42":{"days":17441,"pct":24.8,"alert":16.9,"tomorrow":40.4,"forecast":40.6},
-         "42-44":{"days":11807,"pct":55.1,"alert":82.1,"tomorrow":42.0,"forecast":42.4},
-         "44-46":{"days":5591,"pct":79.0,"alert":99.8,"tomorrow":43.8,"forecast":43.4}},
- "days":[{"city":"Manila (NAIA)","date":"22 April 2024","today":42.0,"p":0.952,"alert":1,"forecast":41.1,"tomorrow":44.8,"danger":1},
-         {"city":"Quezon City (Science Garden)","date":"24 April 2024","today":41.7,"p":0.943,"alert":0,"forecast":40.3,"tomorrow":41.0,"danger":0},
-         {"city":"Manila (NAIA)","date":"26 May 2024","today":31.2,"p":0.869,"alert":0,"forecast":37.2,"tomorrow":42.3,"danger":1}]};
+var DEMO={"show": ["38-40", "40-42", "42-44", "44-46"], "bins": {"38-40": {"days": 20007, "pct": 9.1, "alert": 1.4, "tomorrow": 39.0, "forecast": 38.9}, "40-42": {"days": 17441, "pct": 24.8, "alert": 16.9, "tomorrow": 40.4, "forecast": 40.6}, "42-44": {"days": 11807, "pct": 55.1, "alert": 82.1, "tomorrow": 42.0, "forecast": 42.4}, "44-46": {"days": 5591, "pct": 79.0, "alert": 99.8, "tomorrow": 43.8, "forecast": 43.4}}, "days": [{"city": "Metro Manila (NAIA)", "date": "22 April 2024", "today": 42.0, "p": 0.952, "alert": 1, "forecast": 41.1, "tomorrow": 44.8, "danger": 1}, {"city": "Quezon City (Science Garden)", "date": "24 April 2024", "today": 41.7, "p": 0.943, "alert": 0, "forecast": 40.3, "tomorrow": 41.0, "danger": 0}, {"city": "Metro Manila (NAIA)", "date": "26 May 2024", "today": 31.2, "p": 0.869, "alert": 0, "forecast": 37.2, "tomorrow": 42.3, "danger": 1}]};
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 D.models["0"].t="Default cutoff: <em>most alerts were false</em>";
 D.models["0"].side='<div class="cap">Default cutoff 0.5</div><div class="big" style="margin-top:14px">98%</div><div class="lab">of Danger days caught,<br>but only <span class="dg">1 alert in 3</span> was right</div>';
 D.models["1"].t="Tuned on 2023, <em>precision and recall balance</em>";
 D.models["1"].side='<div class="cap">Tuned cutoff</div><div class="big" style="margin-top:14px">0.95</div><div class="lab">chosen on 2023 data only</div>';
-D.models["2"].t="In Southeast Asia, <em>the model beats tomorrow = today</em>";
+D.models["2"].t="In Southeast Asia, <em>the model slightly beats tomorrow = today</em>";
 D.models["2"].side='<div class="cap">Gradient-Boosted Trees</div><div class="big" style="margin-top:14px">72%</div><div class="lab">of Danger days caught a day ahead;<br><span class="hl">69%</span> of alerts right</div>';
 
 /* leader-line annotation: dot on the data, hairline out, mono caption */
@@ -871,7 +869,7 @@ FN.pipe={enter:function(){var n=$$("#pipe .pnode"),fill=$("#pipefill");n.forEach
 
 function chartFunnel(){var host=$("#ch-funnel"),rows=D.filtering,W=840,rh=48,gap=22,H=rows.length*(rh+gap),s=mk(host,W,H),max=rows[0][2],x1=W-170,sxf=function(v){return v/max*x1};
   rows.forEach(function(r,i){var y=i*(rh+gap),last=i===rows.length-1;
-    E("text",{x:0,y:y+16,"class":"lbl"+(last?" b2":""),"font-size":15},s,r[1]);
+    E("text",{x:0,y:y+16,"class":"lbl"+(last?" b2":""),"font-size":20},s,r[1]);
     E("rect",{x:0,y:y+26,width:sxf(r[2]),height:rh-26,fill:last?RED:"rgba(20,33,61,"+(.3-i*.025)+")","class":"g",style:"transition-delay:"+(i*90)+"ms"},s);
     E("text",{x:sxf(r[2])+12,y:y+38,"class":"val fade","dominant-baseline":"central"},s,(r[2]/1e6).toFixed(1)+" M"+(i?"  "+(r[2]/max*100).toFixed(0)+"%":""))});
 }
@@ -879,21 +877,22 @@ function chartFunnel(){var host=$("#ch-funnel"),rows=D.filtering,W=840,rh=48,gap
 var whereHi=false;
 function chartCountries(){var host=$("#ch-countries"),rows=D.countries,W=500,lw=230,vw=82,rh=26,gap=16,H=rows.length*(rh+gap),s=mk(host,W,H),x0=lw,x1=W-vw,sxf=function(v){return x0+v/36*(x1-x0)};
   rows.forEach(function(r,i){var sea={CB:1,TH:1,MY:1,LA:1}[r[0]],y=i*(rh+gap),g=E("g",{"class":(whereHi&&!sea)?"dimmed":"undim"},s);
-    E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(sea&&whereHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":16},g,r[1]);
+    E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(sea&&whereHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":20},g,r[1]);
     E("rect",{x:x0,y:y,width:sxf(r[2])-x0,height:rh,fill:sea&&whereHi?RED:DIMC,"class":"g",style:"transition-delay:"+(i*50)+"ms"},g);
     E("text",{x:sxf(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central"},g,r[2].toFixed(1)+"%")})}
 FN.where={step:function(f,s){whereHi=s>=1;chartCountries();grow(f)}};
 
 var trendMode=0;
+function r1(v){return (Math.round(v*10+1e-6)/10).toFixed(1)}
 function chartSea(){var host=$("#ch-sea"),rows=D.sea,W=860,lw=170,vw=150,s,x0=lw,x1=W-vw,sxf;
   if(!trendMode){var rh=26,inn=4,gap=24,grp=rh*2+inn,H=rows.length*(grp+gap);s=mk(host,W,H);sxf=function(v){return x0+v/34*(x1-x0)};
-    rows.forEach(function(r,i){var y=i*(grp+gap);E("text",{x:x0-16,y:y+grp/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":18},s,r[1]);
+    rows.forEach(function(r,i){var y=i*(grp+gap);E("text",{x:x0-16,y:y+grp/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":22},s,r[1]);
       E("rect",{x:x0,y:y,width:sxf(r[2])-x0,height:rh,fill:BLUE,"class":"g",style:"transition-delay:"+(i*60)+"ms"},s);
       E("rect",{x:x0,y:y+rh+inn,width:sxf(r[3])-x0,height:rh,fill:RED,"class":"g",style:"transition-delay:"+(i*60+150)+"ms"},s);
-      E("text",{x:sxf(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central",fill:BLUE},s,r[2].toFixed(1)+"%"+(i?"":"  2023"));
-      E("text",{x:sxf(r[3])+8,y:y+rh+inn+rh/2,"class":"val fade","dominant-baseline":"central",fill:RED},s,r[3].toFixed(1)+"%"+(i?"":"  2024"))})}
+      E("text",{x:sxf(r[2])+8,y:y+rh/2,"class":"val fade","dominant-baseline":"central",fill:BLUE},s,r1(r[2])+"%"+(i?"":"  2023"));
+      E("text",{x:sxf(r[3])+8,y:y+rh+inn+rh/2,"class":"val fade","dominant-baseline":"central",fill:RED},s,r1(r[3])+"%"+(i?"":"  2024"))})}
   else{var rh2=38,gap2=32,srt=rows.slice().sort(function(a,b){return (b[3]-b[2])-(a[3]-a[2])}),H2=srt.length*(rh2+gap2);s=mk(host,W,H2);sxf=function(v){return x0+v/12*(x1-x0)};
-    srt.forEach(function(r,i){var y=i*(rh2+gap2),d=r[3]-r[2];E("text",{x:x0-16,y:y+rh2/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":18},s,r[1]);
+    srt.forEach(function(r,i){var y=i*(rh2+gap2),d=r[3]-r[2];E("text",{x:x0-16,y:y+rh2/2,"class":"lbl b2","text-anchor":"end","dominant-baseline":"central","font-size":22},s,r[1]);
       E("rect",{x:x0,y:y,width:sxf(d)-x0,height:rh2,fill:i?"rgba(228,87,46,.55)":RED,"class":"g",style:"transition-delay:"+(i*60)+"ms"},s);
       E("text",{x:sxf(d)+12,y:y+rh2/2,"class":"val fade","dominant-baseline":"central"},s,"+"+d.toFixed(1)+" pts")});
     var pr=srt.findIndex(function(r){return r[0]==="RP"});note(s,sxf(srt[pr][3]-srt[pr][2])+100,pr*(rh2+gap2)+rh2/2,90,-30,"Philippines: smallest rise",false)}}
@@ -909,7 +908,8 @@ function chartMonths(){var host=$("#ch-months"),W=880,H=520,m={l:70,r:90,t:50,b:
   MONTHS.forEach(function(mm,i){E("text",{x:xs(i),y:H-m.b+26,"class":"tick","text-anchor":"middle"},s,mm)});
   function line(arr,col,w,name){E("path",{d:arr.map(function(v,i){return (i?"L":"M")+xs(i)+","+ys(v)}).join(""),fill:"none",stroke:col,"stroke-width":w,"stroke-linejoin":"round","stroke-linecap":"round",pathLength:1,"class":"draw"},s);
     arr.forEach(function(v,i){E("circle",{cx:xs(i),cy:ys(v),r:4.5,fill:col,stroke:PAPER,"stroke-width":2,"class":"fade"},s)});
-    E("text",{x:xs(11)+12,y:ys(arr[11])+(name==="2024"?-10:10),"class":"val fade","dominant-baseline":"central",fill:col},s,name)}
+    var ya=ys(a[11]),yb=ys(b[11]),mid=(ya+yb)/2,hi=Math.max(14,Math.abs(ya-yb)/2),ly=name==="2024"?(yb<=ya?mid-hi:mid+hi):(ya<yb?mid-hi:mid+hi);
+    E("text",{x:xs(11)+12,y:ly,"class":"val fade","dominant-baseline":"central",fill:col},s,name)}
   line(a,BLUE,2,"2023");line(b,RED,3.5,"2024");
   var pk=monScope==="SEA"?3:5;note(s,xs(pk),ys(b[pk]),monScope==="SEA"?-70:60,-40,monScope==="SEA"?"April 51.8%":"June 39.0%",true,monScope==="SEA"?"end":"start");
   $("#monSide").innerHTML=MSIDE[monScope];
@@ -940,7 +940,7 @@ FN.hours={enter:function(){drawHours();sunEl.classList.add("notrans");var p0=arc
 var cityHi=false;
 function chartCities(){var host=$("#ch-cities"),rows=D.cities,W=830,lw=330,vw=120,rh=26,gap=18,H=rows.length*(rh+gap)+10,s=mk(host,W,H),x0=lw,x1=W-vw,sxf=function(v){return x0+v/360*(x1-x0)};
   rows.forEach(function(r,i){var y=i*(rh+gap)+10,g=E("g",{"class":cityHi&&i?"dimmed":"undim"},s);
-    var tx=E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(i===0&&cityHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":16},g,r[0]+" ");
+    var tx=E("text",{x:x0-14,y:y+rh/2,"class":"lbl"+(i===0&&cityHi?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":20},g,r[0]+" ");
     E("tspan",{"class":"tick"},tx,r[1]);
     E("rect",{x:x0,y:y,width:sxf(r[2])-x0,height:rh,fill:TRACK,"class":"g",style:"transition-delay:"+(i*40)+"ms"},g);
     E("rect",{x:x0,y:y,width:sxf(r[3])-x0,height:rh,fill:RED,"class":"g",style:"transition-delay:"+(i*40+150)+"ms"},g);
@@ -956,7 +956,7 @@ function chartModel(st){var host=$("#ch-model"),W=920,H=490,m={l:56,r:150,t:34,b
       E("text",{x:x+bw/2,y:ys(0)-12,"text-anchor":"middle","class":"fade",style:"font-family:Mono;font-size:20px;font-weight:500",fill:k<2?PAPER:INK},s,LB[k]);
       E("text",{x:x+bw/2,y:ys(v)-9,"class":"val fade","text-anchor":"middle","font-size":k===2?15:13},s,v.toFixed(2))});
     var nm=r[0]==="Baseline"?["Baseline","tomorrow = today"]:r[0]==="Gradient-Boosted Trees"?["Gradient-","Boosted Trees"]:r[0].split(" ");
-    E("text",{x:cx,y:H-m.b+30,"class":"lbl b2","text-anchor":"middle","font-size":16},s,nm[0]);E("text",{x:cx,y:H-m.b+56,"class":"lbl","text-anchor":"middle","font-size":14},s,nm[1])});
+    E("text",{x:cx,y:H-m.b+30,"class":"lbl b2","text-anchor":"middle","font-size":20},s,nm[0]);E("text",{x:cx,y:H-m.b+56,"class":"lbl","text-anchor":"middle","font-size":20},s,nm[1])});
   E("line",{x1:m.l,x2:W-m.r+10,y1:ys(.68),y2:ys(.68),stroke:INK,"stroke-width":1.5,"stroke-dasharray":"6 6",opacity:.6},s);
   E("text",{x:W-m.r+16,y:ys(.68),"class":"ann","dominant-baseline":"central"},s,"baseline 0.68");
   $("#modelTitle").innerHTML=M.t;$("#modelSide").innerHTML=M.side}
@@ -971,7 +971,7 @@ FN.iftoday={step:function(f,s){var host=$("#iftoday");
   host.innerHTML='<div class="cap">2024 test days at '+key.replace("-"," to ")+' &deg;C today</div>'+
    '<div style="display:flex;gap:80px;margin-top:24px"><div><div class="big"'+(b.pct>=50?' style="color:var(--red)"':'')+'>'+b.pct.toFixed(0)+'%</div><div class="lab">Danger tomorrow</div></div>'+
    '<div><div class="big">'+al+'%</div><div class="lab">alerted a day ahead</div></div></div>'+
-   '<div class="pill" style="margin-top:44px"><b>Forecast</b>tomorrow averaged '+b.tomorrow.toFixed(1)+' &deg;C; we predicted '+b.forecast.toFixed(1)+' &deg;C</div>'}};
+   '<div class="pill" style="margin-top:44px"><b>Tomorrow</b>actual '+b.tomorrow.toFixed(1)+'&nbsp;&deg;C, predicted '+b.forecast.toFixed(1)+'&nbsp;&deg;C</div>'}};
 
 FN.realdays={step:function(f,s){var host=$("#realdays");
   if(!DEMO||!DEMO.days){host.innerHTML='<div class="lab">Waiting for the AWS run results.</div>';return}
@@ -993,7 +993,7 @@ FN.why={enter:function(){var p=$("#ch-ring circle:nth-of-type(2)");if(p){p.style
 function chartAlerts(){var host=$("#ch-alerts"),rows=D.alerts,W=1392,lw=300,vw=170,rh=28,gap=16,top=36,H=rows.length*(rh+gap)+top,s=mk(host,W,H),x0=lw,x1=W-vw,sxf=function(v){return x0+v/270*(x1-x0)};
   var defs=E("defs",{},s),pt=E("pattern",{id:"hatch2",width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);E("rect",{width:6,height:6,fill:"rgba(20,33,61,.04)"},pt);E("rect",{width:2,height:6,fill:"rgba(20,33,61,.5)"},pt);
   rows.forEach(function(r,i){var y=i*(rh+gap)+top,c=r[4],ms=r[2]-r[4],fa=r[3]-r[4],a=sxf(c)-x0,b=sxf(c+ms)-sxf(c),cc=sxf(c+ms+fa)-sxf(c+ms);
-    E("text",{x:x0-14,y:y+rh/2,"class":"lbl","text-anchor":"end","dominant-baseline":"central","font-size":16},s,r[0]);
+    E("text",{x:x0-14,y:y+rh/2,"class":"lbl","text-anchor":"end","dominant-baseline":"central","font-size":20},s,r[0]);
     E("rect",{x:x0,y:y,width:a-1,height:rh,fill:BLUE,"class":"g",style:"transition-delay:"+(i*40)+"ms"},s);
     E("rect",{x:x0+a+1,y:y,width:Math.max(0,b-2),height:rh,fill:RED,"class":"g",style:"transition-delay:"+(i*40+150)+"ms"},s);
     E("rect",{x:x0+a+b+1,y:y,width:Math.max(1,cc-1),height:rh,fill:"url(#hatch2)","class":"g",style:"transition-delay:"+(i*40+250)+"ms"},s);
@@ -1005,7 +1005,7 @@ function ramp(v,max){var t=Math.max(0,Math.min(1,v/max))*(RAMP.length-1),i=Math.
 function chartCal(){var host=$("#ch-cal"),W=1392,lw=250,cw=(W-lw)/12,ch=52,s=mk(host,W,4*(ch+6)+34),
   rows=[["Southeast Asia 2023",D.months.SEA_2023],["Southeast Asia 2024",D.months.SEA_2024],["Philippines 2023",D.months.PH_2023],["Philippines 2024",D.months.PH_2024]];
   MONTHS.forEach(function(mm,i){E("text",{x:lw+i*cw+cw/2,y:18,"class":"tick","text-anchor":"middle"},s,mm)});
-  rows.forEach(function(r,j){var y=32+j*(ch+6);E("text",{x:lw-16,y:y+ch/2,"class":"lbl"+(j%2?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":15},s,r[0]);
+  rows.forEach(function(r,j){var y=32+j*(ch+6);E("text",{x:lw-16,y:y+ch/2,"class":"lbl"+(j%2?" b2":""),"text-anchor":"end","dominant-baseline":"central","font-size":20},s,r[0]);
     r[1].forEach(function(v,i){E("rect",{x:lw+i*cw+2,y:y,width:cw-4,height:ch,fill:ramp(v,55),"class":"fade",style:"transition-delay:"+(i*35+j*90)+"ms"},s);
       E("text",{x:lw+i*cw+cw/2,y:y+ch/2,"text-anchor":"middle","dominant-baseline":"central",style:"font-family:Mono;font-size:20px;font-weight:500",fill:v>30?"#fff6ea":INK,"class":"fade"},s,v<1?"<1":Math.round(v)+"%")})})}
 
