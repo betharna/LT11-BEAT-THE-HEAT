@@ -611,7 +611,26 @@ body.presenter #pv{display:block;color:#f3ebdd}
     <div><b>Predict</b><p>72% of Danger days caught a day ahead</p></div>
   </div>
   <div class="action b">A one-day warning is enough to <em>move a class or a work shift.</em></div>
-  <aside class="notes"><ul><li>Read the four answers. Next: the action line, and the sun sets. Then thank the panel and open questions.</li><li>Pressing Next once more zooms out to the whole journey.</li></ul></aside>
+  <aside class="notes"><ul><li>Read the four answers. Next: the action line, and the sun sets.</li><li>Next once more goes to the Thank you slide.</li></ul></aside>
+</section>
+
+<section class="frame" data-ch="4" data-title="Thank you" data-sun="300 700 .8 set" data-sunfix="1">
+  <div class="cv">
+    <div class="printsun" style="left:132px;top:532px;width:336px;height:336px"></div>
+    <div class="top" style="top:150px">
+      <div class="cap">Beat the Heat &middot; Southeast Asia, 2023 and 2024</div>
+      <h1>Thank you</h1>
+      <div class="sub">Questions welcome</div>
+    </div>
+    <div class="ground"></div><div class="hz"></div>
+    <div class="facts">
+      <div><b>72%</b><span>of Danger days caught a day ahead</span></div>
+      <div><b>21.2%</b><span>of 2024 station-days at Danger</span></div>
+      <div><b>April to June</b><span>the season to plan for</span></div>
+      <div><b>12:00 to 16:00</b><span>the hours to protect</span></div>
+    </div>
+  </div>
+  <aside class="notes"><ul><li>Thank the panel and open the floor. Leave this slide up during questions.</li><li>To show extra data, press O and click an additional slide, or keep pressing Next.</li></ul></aside>
 </section>
 
 <!-- ADDITIONAL SLIDES (after the talk, for questions) -->
@@ -784,7 +803,7 @@ var main=frames.filter(function(f){return !f.dataset.backup}),nMain=main.length;
 
 /* ---------- eyebrows: the chapter above every title ---------- */
 var CHN=["Prologue","<b>01</b>The data","<b>02</b>Where and when","<b>03</b>Prediction","<b>04</b>So what","Additional slides"];
-frames.forEach(function(f,i){if(i===0)return;var h=$("h2",f),ey=document.createElement("div");ey.className="eyebrow";ey.innerHTML=CHN[+f.dataset.ch];
+frames.forEach(function(f,i){if(i===0||$(".cv",f))return;var h=$("h2",f),ey=document.createElement("div");ey.className="eyebrow";ey.innerHTML=CHN[+f.dataset.ch];
   if(f.dataset.fn==="close"){ey.innerHTML="<b>04</b>The answer";f.insertBefore(ey,f.firstChild)}else if(h)h.parentNode.insertBefore(ey,h);else f.insertBefore(ey,f.firstChild)});
 
 /* ---------- the sun travels east (right) to west (left) across the talk ---------- */
@@ -811,7 +830,7 @@ frames.forEach(function(f,i){f.style.left=(POS[i].x-800)+"px";f.style.top=(POS[i
   E("path",{d:"M0,0 L"+(C*t0*Math.cos(t0)).toFixed(1)+","+(C*t0*Math.sin(t0)).toFixed(1),fill:"none",stroke:"rgba(20,33,61,.28)","stroke-width":4},g);
   frames.forEach(function(f,i){if(f.dataset.backup)return;E("rect",{x:POS[i].x-840,y:POS[i].y-490,width:1680,height:980,"class":"card",stroke:"rgba(20,33,61,.2)","stroke-width":6},s);
     var c=+f.dataset.ch,prev=i?+frames[i-1].dataset.ch:-1;if(c!==prev){E("text",{x:POS[i].x-800,y:POS[i].y-560,style:"font-family:Mono;font-size:110px;letter-spacing:12px",fill:RED},s,["PROLOGUE","01  THE DATA","02  WHERE AND WHEN","03  PREDICTION","04  SO WHAT"][c])}});
-  E("text",{x:POS[nMain-1].x-800,y:POS[nMain-1].y-560,style:"font-family:Mono;font-size:110px;letter-spacing:12px",fill:RED},s,"THE ANSWER")})();
+  E("text",{x:POS[nMain-1].x-800,y:POS[nMain-1].y-560,style:"font-family:Mono;font-size:110px;letter-spacing:12px",fill:RED},s,"THE END")})();
 
 /* ---------- camera ---------- */
 var cam={x:POS[0].x,y:POS[0].y,s:1},anim=null;
@@ -1048,7 +1067,7 @@ $("#tb-types").innerHTML=tbl([{h:"Type",f:function(r){return r[0]}},{h:"Meaning"
 chartFunnel();chartCountries();chartSea();chartMonths();chartCities();chartModel("0");chartRing();chartAlerts();chartCal();drawHours();
 
 /* ---------- footer, index ---------- */
-function hud(i){$("#pg").textContent=frames[i].dataset.backup?"Additional A"+(i-nMain+1):String(i+1).padStart(2,"0")+" / "+nMain;$("#hud").style.opacity=(i===0||i===nMain-1)?0:1}
+function hud(i){$("#pg").textContent=frames[i].dataset.backup?"Additional A"+(i-nMain+1):String(i+1).padStart(2,"0")+" / "+nMain;$("#hud").style.opacity=(i===0||i>=nMain-2&&i<nMain)?0:1}
 var ov=false;
 (function(){var g=$("#indexGrid");frames.forEach(function(f,i){var a=document.createElement("a");a.innerHTML='<b>'+(f.dataset.backup?"A"+(i-nMain+1):String(i+1).padStart(2,"0"))+'</b><span>'+f.dataset.title+'</span>';
   a.addEventListener("click",function(e){e.stopPropagation();closeOv(i)});g.appendChild(a)})})();
